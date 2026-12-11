@@ -665,3 +665,12 @@ h1,h2,h3,h4,h5{font-weight:700;line-height:1.2}
   .s-links.open .mob-only{display:block}
 }
 @media (max-height:700px) and (max-width:900px){.role .rt>span{display:none}.l-back{display:none}.role{padding:5px 8px}}
+/* V1.1.4 */
+.kpi .lbl{padding-right:46px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .val{white-space:nowrap}
+.kpi .sub{overflow:hidden;text-overflow:ellipsis}
+.card-h{flex-wrap:wrap;row-gap:4px}
+.card-h h3{min-width:0}
+@media (min-width:768px) and (max-width:1440px){.dash .kpi .ic{display:none}.dash .kpi .lbl{padding-right:0}}
+@media (min-width:768px) and (max-width:1100px){.kgrid .kpi .ic{display:none}.kgrid .kpi .lbl{padding-right:0}}
+@media (max-height:640px){.kbox .clock{font-size:34px}.keys button{height:40px}.kbox .small.mt12:not(.flex){display:none}.kbox #khelp{margin-top:4px}.kbox .flex.between.mt12{margin-top:6px}.kbox{padding:12px 16px}}

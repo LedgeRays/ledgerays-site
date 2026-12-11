@@ -1,4 +1,4 @@
-/* Vitalis Health Station V1.1.3 - compiled from TypeScript. Built by LedgeRays Systems. */
+/* Vitalis Health Station V1.1.4 - compiled from TypeScript. Built by LedgeRays Systems. */
 "use strict";
 /* Vitalis Health Station — demo data (sample only) */
 const DB_KEY = 'vitalis_demo_v2';
@@ -978,8 +978,8 @@ function mountCharts() {
             return;
         }
         try {
-            const inst = echarts.init(el, null, { renderer: 'svg' });
-            const o = typeof c.opt === 'function' ? c.opt() : c.opt;
+            const inst = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: Math.max(2, window.devicePixelRatio || 1) });
+            const o = typeof c.opt === 'function' ? c.opt(el.clientWidth || 600) : c.opt;
             const b = baseOpt();
             if (o.tooltip)
                 o.tooltip = Object.assign({}, b.tooltip, o.tooltip);
@@ -1033,13 +1033,16 @@ function ecDonut(parts, center, opt = {}) {
     const v = themeVars(), mix = opt.mix || chartPrefs().mix, total = sum(parts, p => p.value) || 1;
     if (mix === 'bars')
         return ecHBar(parts.map(p => p.label), parts.map(p => Math.round(p.value)), { money: opt.money, h: opt.h, colors: parts.map((p, i) => (p.c || [SERIES_COLORS[i]])[0]), pct: total });
-    return ec(() => ({
-        tooltip: { trigger: 'item', formatter: p => p.marker + p.name + '<br><b>' + (opt.money ? peso0(p.value) : num(p.value)) + '</b> (' + p.percent + '%)' },
-        legend: opt.legend ? { orient: 'vertical', right: 4, top: 'middle', icon: 'circle', itemWidth: 9, itemGap: 12, textStyle: { color: v.ink, fontSize: 12, rich: { p: { color: v.muted, fontSize: 11, padding: [0, 0, 0, 4] } } }, formatter: n => { const x = parts.find(q => q.label === n); return n + ' {p|' + Math.round((x ? x.value : 0) / total * 100) + '%}'; } } : undefined,
-        graphic: center && mix === 'donut' ? [{ type: 'text', left: opt.legend ? '25%' : 'center', top: '41%', style: { text: center[0], fill: v.muted, fontSize: 11, textAlign: 'center', fontFamily: 'Inter' } }, { type: 'text', left: opt.legend ? '25%' : 'center', top: '50%', style: { text: center[1], fill: v.ink, fontSize: 17, fontWeight: 800, textAlign: 'center', fontFamily: 'Inter' } }] : undefined,
-        series: [{ type: 'pie', radius: mix === 'pie' ? ['0%', '78%'] : ['56%', '80%'], center: [opt.legend ? '30%' : '50%', '50%'], padAngle: mix === 'pie' ? 0 : 1.5, label: { show: false }, itemStyle: { borderRadius: mix === 'pie' ? 4 : 6, borderColor: v.card, borderWidth: 2 }, emphasis: { scale: true, scaleSize: 5 },
-                data: parts.map((p, i) => ({ name: p.label, value: Math.round(p.value), itemStyle: { color: (p.c || [SERIES_COLORS[i]])[0] } })) }]
-    }), opt.h, () => donut(parts.map((p, i) => ({ label: p.label, value: p.value, color: (p.c || [SERIES_COLORS[i]])[0] })), center));
+    return ec((w) => {
+        const nar = opt.legend && w < 460;
+        return {
+            tooltip: { trigger: 'item', formatter: p => p.marker + p.name + '<br><b>' + (opt.money ? peso0(p.value) : num(p.value)) + '</b> (' + p.percent + '%)' },
+            legend: opt.legend ? { orient: nar ? 'horizontal' : 'vertical', right: nar ? 'center' : 4, left: nar ? 'center' : undefined, top: nar ? undefined : 'middle', bottom: nar ? 0 : undefined, width: nar ? '96%' : undefined, icon: 'circle', itemWidth: 9, itemGap: 12, textStyle: { color: v.ink, fontSize: 12, rich: { p: { color: v.muted, fontSize: 11, padding: [0, 0, 0, 4] } } }, formatter: n => { const x = parts.find(q => q.label === n); return n + ' {p|' + Math.round((x ? x.value : 0) / total * 100) + '%}'; } } : undefined,
+            graphic: center && mix === 'donut' ? [{ type: 'text', left: opt.legend && !nar ? '25%' : 'center', top: nar ? '33%' : '41%', style: { text: center[0], fill: v.muted, fontSize: 11, textAlign: 'center', fontFamily: 'Inter' } }, { type: 'text', left: opt.legend && !nar ? '25%' : 'center', top: nar ? '41%' : '50%', style: { text: center[1], fill: v.ink, fontSize: 17, fontWeight: 800, textAlign: 'center', fontFamily: 'Inter' } }] : undefined,
+            series: [{ type: 'pie', radius: mix === 'pie' ? ['0%', nar ? '64%' : '78%'] : (nar ? ['46%', '66%'] : ['56%', '80%']), center: [opt.legend && !nar ? '30%' : '50%', nar ? '40%' : '50%'], padAngle: mix === 'pie' ? 0 : 1.5, label: { show: false }, itemStyle: { borderRadius: mix === 'pie' ? 4 : 6, borderColor: v.card, borderWidth: 2 }, emphasis: { scale: true, scaleSize: 5 },
+                    data: parts.map((p, i) => ({ name: p.label, value: Math.round(p.value), itemStyle: { color: (p.c || [SERIES_COLORS[i]])[0] } })) }]
+        };
+    }, opt.h, () => donut(parts.map((p, i) => ({ label: p.label, value: p.value, color: (p.c || [SERIES_COLORS[i]])[0] })), center));
 }
 function ecHBar(labels, data, opt = {}) {
     return ec(() => ({
@@ -1384,12 +1387,13 @@ function renderLogin() {
 let KTIMER, KPOS = null;
 function haversine(a, b, c, d) { const R = 6371000, r = x => x * Math.PI / 180; const dl = r(c - a), dn = r(d - b); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const distTxt = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km';
-function isPhoneDevice() { return (window.matchMedia && matchMedia('(pointer:coarse)').matches) && Math.min(screen.width, screen.height) < 820; }
+function isPhoneDevice() { return true; }
+const LOC_HELP = 'Turn on location: iPhone/iPad Settings > Privacy & Security > Location Services > Chrome or Safari > While Using. On a laptop, allow location when the browser asks.';
 function renderKiosk() {
     document.body.classList.remove('dark', 'inapp');
-    const mobile = isPhoneDevice();
-    let pin = '';
-    $('#root').innerHTML = '<div class="kiosk"><div class="kbox"><div class="flex" style="justify-content:center;margin-bottom:6px">' + brandMark(34) + '<b>Vitalis Staff Time Clock</b></div><div class="kmode" id="kmode">' + (mobile ? ic('pin') + '<span>Mobile: checking your location</span>' : ic('building') + '<span>Clinic device: no GPS needed</span>') + '</div><div class="clock mt8" id="kclock"></div><div id="kdate" style="color:#b5d3c5;font-size:13px"></div><div class="pin" id="kpin"></div><div id="kmsg" style="font-weight:600"></div><div class="keys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, 'back'].map(k => '<button data-k="' + k + '" aria-label="' + (k === 'back' ? 'Delete last digit' : k === 'C' ? 'Clear' : k) + '">' + (k === 'back' ? '&#9003;' : k) + '</button>').join('') + '</div><div class="small mt12" style="color:#9cc5b2">Enter your 4-digit PIN. Demo PINs: 1111 to 8888.</div><div class="flex between mt12 small"><a href="#/" style="color:#cfe5da">Website</a><a href="#/login" style="color:#cfe5da">Staff Login</a></div></div></div>';
+    const mobile = true;
+    let pin = '', noLoc = false;
+    $('#root').innerHTML = '<div class="kiosk"><div class="kbox"><div class="flex" style="justify-content:center;margin-bottom:6px">' + brandMark(34) + '<b>Vitalis Staff Time Clock</b></div><div class="kmode" id="kmode">' + ic('pin') + '<span>Checking your location...</span>' + '</div><div class="clock mt8" id="kclock"></div><div id="kdate" style="color:#b5d3c5;font-size:13px"></div><div class="pin" id="kpin"></div><div id="kmsg" style="font-weight:600"></div><div class="keys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, 'back'].map(k => '<button data-k="' + k + '" aria-label="' + (k === 'back' ? 'Delete last digit' : k === 'C' ? 'Clear' : k) + '">' + (k === 'back' ? '&#9003;' : k) + '</button>').join('') + '</div><div class="small mt12" style="color:#9cc5b2">Enter your 4-digit PIN by tapping or typing. Demo PINs: 1111 to 8888.</div><div class="xs mt8" id="khelp" style="color:#fcd34d"></div><div class="flex between mt12 small"><a href="#/" style="color:#cfe5da">Website</a><a href="#/login" style="color:#cfe5da">Staff Login</a></div></div></div>';
     const tick = () => { const d = new Date(); const c = $('#kclock'); if (!c) {
         clearInterval(KTIMER);
         return;
@@ -1401,13 +1405,14 @@ function renderKiosk() {
     draw();
     const showPos = () => { if (!KPOS)
         return; const dist = haversine(KPOS.lat, KPOS.lng, CLINIC.lat, CLINIC.lng); $('#kmode').innerHTML = ic('pin') + '<span>' + (dist <= CLINIC.fence ? 'Inside clinic area (' + distTxt(dist) + ')' : 'Outside clinic area (' + distTxt(dist) + ' away)') + '</span>'; };
-    if (mobile && navigator.geolocation)
-        navigator.geolocation.getCurrentPosition(p => { KPOS = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; showPos(); }, () => { $('#kmode').innerHTML = ic('alert') + '<span>Location is off. Allow location to clock in.</span>'; }, { enableHighAccuracy: true, timeout: 10000 });
-    $('#root').onclick = e => {
-        const b = e.target.closest('[data-k]');
-        if (!b)
-            return;
-        const k = b.dataset.k;
+    KPOS = null;
+    const locFail = () => { noLoc = true; $('#kmode').innerHTML = ic('alert') + '<span>Location is off. Punches are saved but flagged for HR.</span>'; const h = $('#khelp'); if (h)
+        h.textContent = LOC_HELP; };
+    if (navigator.geolocation)
+        navigator.geolocation.getCurrentPosition(p => { KPOS = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; showPos(); }, locFail, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    else
+        locFail();
+    const press = k => {
         if (k === 'C')
             pin = '';
         else if (k === 'back')
@@ -1420,14 +1425,14 @@ function renderKiosk() {
             const T = todayISO(), d = new Date(), m = d.getHours() * 60 + d.getMinutes();
             if (!e2)
                 $('#kmsg').innerHTML = '<span style="color:#fca5a5">PIN not recognized.</span>';
-            else if (mobile && !KPOS)
-                $('#kmsg').innerHTML = '<span style="color:#fcd34d">Waiting for your location. Please allow location access.</span>';
+            else if (!KPOS && !noLoc)
+                $('#kmsg').innerHTML = '<span style="color:#fcd34d">Still getting your location. Try again in a moment.</span>';
             else {
-                const gps = mobile ? { lat: KPOS.lat, lng: KPOS.lng } : null, dist = gps ? haversine(gps.lat, gps.lng, CLINIC.lat, CLINIC.lng) : 0;
-                const src = mobile ? 'Mobile GPS' : 'Kiosk', where = mobile ? (dist <= CLINIC.fence ? ' &middot; inside clinic' : ' &middot; ' + distTxt(dist) + ' from clinic, flagged for HR') : '';
+                const gps = KPOS ? { lat: KPOS.lat, lng: KPOS.lng } : null, dist = gps ? haversine(gps.lat, gps.lng, CLINIC.lat, CLINIC.lng) : null;
+                const src = gps ? 'Mobile GPS' : 'No location', where = gps ? (dist <= CLINIC.fence ? ' &middot; inside clinic (' + distTxt(dist) + ')' : ' &middot; ' + distTxt(dist) + ' from clinic, flagged for HR') : ' &middot; no location, flagged for HR';
                 let rec = DB.dtr.find(r => r.emp === e2.id && r.date === T);
                 if (!rec || rec.status === 'Absent') {
-                    rec = { emp: e2.id, date: T, in: m, out: null, late: Math.max(0, m - 480), ot: 0, status: 'Present', src, gps, dist, flag: mobile && dist > CLINIC.fence };
+                    rec = { emp: e2.id, date: T, in: m, out: null, late: Math.max(0, m - 480), ot: 0, status: 'Present', src, gps, dist, flag: !gps || dist > CLINIC.fence };
                     DB.dtr = DB.dtr.filter(r => !(r.emp === e2.id && r.date === T));
                     DB.dtr.push(rec);
                     $('#kmsg').innerHTML = '<span style="color:var(--lime)">Good day, ' + e2.name.split(' ')[0] + '! Time in ' + ftime(m) + '</span><div class="small" style="color:#cfe5da">' + src + where + (rec.late ? ' &middot; late ' + rec.late + ' min' : '') + '</div>';
@@ -1448,6 +1453,19 @@ function renderKiosk() {
             setTimeout(draw, 300);
         }
     };
+    $('#root').onclick = e => { const b = e.target.closest('[data-k]'); if (b)
+        press(b.dataset.k); };
+    document.onkeydown = e => { if (!$('.kiosk')) {
+        document.onkeydown = null;
+        return;
+    } if (/^[0-9]$/.test(e.key))
+        press(e.key);
+    else if (e.key === 'Backspace') {
+        e.preventDefault();
+        press('back');
+    }
+    else if (e.key === 'Escape' || e.key === 'Delete')
+        press('C'); };
 }
 /* ===== Queue TV: 70% video, 30% queue ===== */
 let TVT, TVLAST = 0, AUDIO = null, TVSOUND = false;
@@ -1949,10 +1967,10 @@ Object.assign(ACT, {
         else {
             toast('Already timed out today');
             return;
-        } audit(ME.name + ' time ' + (r.out ? 'out' : 'in') + (gps ? ' (GPS ' + distTxt(dist) + ' from clinic)' : ' (clinic device)')); saveDB(); toast('Time ' + (r.out ? 'out' : 'in') + ' recorded' + (gps ? ', ' + (dist <= CLINIC.fence ? 'inside clinic' : distTxt(dist) + ' from clinic') : ', clinic device')); renderApp(CUR.mod, CUR.args); };
-        if (isPhoneDevice() && navigator.geolocation) {
+        } audit(ME.name + ' time ' + (r.out ? 'out' : 'in') + (gps ? ' (GPS ' + distTxt(dist) + ' from clinic)' : ' (no location)')); saveDB(); toast('Time ' + (r.out ? 'out' : 'in') + ' recorded' + (gps ? ', ' + (dist <= CLINIC.fence ? 'inside clinic' : distTxt(dist) + ' from clinic') : ', no location')); renderApp(CUR.mod, CUR.args); };
+        if (navigator.geolocation) {
             toast('Getting your location...');
-            navigator.geolocation.getCurrentPosition(p => save({ lat: p.coords.latitude, lng: p.coords.longitude }), () => { toast('Location blocked. Allow location to time in from your phone.'); }, { enableHighAccuracy: true, timeout: 10000 });
+            navigator.geolocation.getCurrentPosition(p => save({ lat: p.coords.latitude, lng: p.coords.longitude }), () => { save(null); modal('Location is off', '<p>' + LOC_HELP + '</p><p class="small muted">Your time was saved without a location and flagged for HR.</p>', { foot: '<button class="btn pri" data-close>OK</button>' }); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
         }
         else
             save(null);
@@ -2931,7 +2949,7 @@ function cutoffs() {
     return out;
 }
 let DTRP = 1, DTRE = '';
-const srcBadge = r => r.src === 'Mobile GPS' ? '<span class="gps-badge" style="background:' + (r.flag ? 'var(--redL);color:var(--red)' : 'var(--blueL);color:var(--blue)') + '">' + ic('pin') + 'GPS' + (r.dist != null ? ' ' + distTxt(r.dist) : '') + '</span>' : '<span class="gps-badge" style="background:var(--soft);color:var(--muted)">' + (r.src || 'Kiosk') + '</span>';
+const srcBadge = r => r.src === 'No location' ? '<span class="gps-badge" style="background:var(--redL);color:var(--red)">' + ic('alert') + 'No location</span>' : r.src === 'Mobile GPS' ? '<span class="gps-badge" style="background:' + (r.flag ? 'var(--redL);color:var(--red)' : 'var(--blueL);color:var(--blue)') + '">' + ic('pin') + 'GPS' + (r.dist != null ? ' ' + distTxt(r.dist) : '') + '</span>' : '<span class="gps-badge" style="background:var(--soft);color:var(--muted)">' + (r.src || 'Kiosk') + '</span>';
 VIEWS.dtr = (el) => {
     const T = T0(), cs = cutoffs(), c = cs[DTRP];
     const today = DB.employees.map(e => ({ e, r: DB.dtr.find(d => d.emp === e.id && d.date === T) }));
@@ -3091,7 +3109,7 @@ VIEWS.settings = (el) => {
             '<div class="card"><div class="card-h"><h3>Roles and access</h3></div>' + table([['Role'], ['Can open']], [perm]) + '</div>' +
             '<div class="card"><div class="card-h"><h3>Services and prices</h3><span class="sub">Applies to new bills and the website</span></div>' + table([['Code'], ['Service'], ['Price', 'num']], DB.services.map(s => '<tr><td class="b">' + s.code + '</td><td class="small">' + s.name + '</td><td class="num"><input class="inp" type="number" value="' + s.price + '" style="width:100px;text-align:right;padding:5px 8px" data-chg="price" data-id="' + s.id + '"></td></tr>'), { maxh: '320px' }) + '</div>' : '') +
         '<div class="card"><div class="card-h"><h3>Demo data</h3></div><p class="small muted">Puts all sample data back to the start of the demo.</p><button class="btn danger" data-act="reset">' + ic('refresh') + 'Reset demo data</button></div>' +
-        '<div class="card"><div class="card-h"><h3>About</h3></div><p class="small">Vitalis Health Station system, version V1.1.3 (demo).<br>Built by <a href="https://ledgerays.pages.dev/" target="_blank" rel="noopener">LedgeRays Systems</a>.</p></div></div>';
+        '<div class="card"><div class="card-h"><h3>About</h3></div><p class="small">Vitalis Health Station system, version V1.1.4 (demo).<br>Built by <a href="https://ledgerays.pages.dev/" target="_blank" rel="noopener">LedgeRays Systems</a>.</p></div></div>';
 };
 Object.assign(ACT, {
     chartset: a => { DB.chart = Object.assign({ style: 'line', mix: 'donut', pal: 'clear' }, DB.chart || {}); DB.chart[a.dataset.k] = a.value; applyPalette(); saveDB(); toast('Chart setting saved'); renderApp(CUR.mod, CUR.args); },
