@@ -1,4 +1,4 @@
-/* Vitalis Health Station V1.1.2 - compiled from TypeScript. Built by LedgeRays Systems. */
+/* Vitalis Health Station V1.1.3 - compiled from TypeScript. Built by LedgeRays Systems. */
 "use strict";
 /* Vitalis Health Station — demo data (sample only) */
 const DB_KEY = 'vitalis_demo_v2';
@@ -294,7 +294,7 @@ function seedDB() {
         { id: 'AQ3', kind: 'Purchase order', text: 'PO-2026-0129 Imaging Solutions Trading (gel and X-ray film)', by: 'Joel Navarro, RRT', amount: 10660, status: 'Pending', t: Date.now() - 9600000 }
     ];
     const db = {
-        v: 2, created: T, onboarding, discipline, evals, training, roster, prices, moves, approvals, docdtr: [], doctors, services, packages, hmos, suppliers, items, patients, users, employees, dtr, leaves, equipment, history, expenses, pos, companies,
+        v: 2, created: T, chart: { style: 'line', mix: 'donut', pal: 'clear' }, onboarding, discipline, evals, training, roster, prices, moves, approvals, docdtr: [], doctors, services, packages, hmos, suppliers, items, patients, users, employees, dtr, leaves, equipment, history, expenses, pos, companies,
         appts: [], visits: [], bills: [], claims: [], sales: [], payruns: [], audit: [], notifs: [], cashcounts: [], seq: { visit: 2611, bill: 5120, ref: 30400, sale: 880, queue: {} }
     };
     // Appointments: today + upcoming
@@ -501,7 +501,8 @@ function saveDB() { clearTimeout(_svT); _svT = setTimeout(() => { try {
     localStorage.setItem(DB_KEY, JSON.stringify(DB));
 }
 catch (e) { } }, 150); }
-function resetDB() { DB = seedDB(); try {
+function resetDB() { const ch = DB && DB.chart; DB = seedDB(); if (ch)
+    DB.chart = ch; applyPalette(); try {
     localStorage.setItem(DB_KEY, JSON.stringify(DB));
 }
 catch (e) { } }
@@ -562,6 +563,13 @@ function printEl(sel) {
     const el = $(sel) || $(sel.replace(/\.doc$/, '.doc-paper'));
     if (!el)
         return;
+    let st = document.getElementById('pgsz');
+    if (!st) {
+        st = document.createElement('style');
+        st.id = 'pgsz';
+        document.head.appendChild(st);
+    }
+    st.textContent = '@page{size:' + (el.classList.contains('half') ? '5.5in 8.5in' : el.classList.contains('doc-paper') ? 'letter' : 'auto') + ';margin:0}';
     el.classList.add('printable');
     window.print();
     setTimeout(() => el.classList.remove('printable'), 500);
@@ -649,8 +657,8 @@ function logout() { if (ME)
 }
 catch (e) { } location.hash = '#/login'; }
 const NAV = [
-    ['Overview', [['dashboard', 'Dashboard', 'grid'], ['analytics', 'Analytics', 'chart'], ['approvals', 'Approvals', 'checkc']]],
-    ['My work', [['today', 'My Day', 'steth'], ['mysched', 'My Calendar', 'cal'], ['templates', 'Forms & Templates', 'doc'], ['earnings', 'My Earnings', 'wallet']]],
+    ['Overview', [['dashboard', 'Dashboard', 'grid'], ['home', 'Dashboard', 'grid'], ['analytics', 'Analytics', 'chart'], ['approvals', 'Approvals', 'checkc']]],
+    ['My work', [['today', 'My Dashboard', 'grid'], ['mysched', 'My Calendar', 'cal'], ['templates', 'Forms & Templates', 'doc'], ['earnings', 'My Earnings', 'wallet']]],
     ['Patient care', [['frontdesk', 'Front Desk & Queue', 'users'], ['appointments', 'Appointments', 'cal'], ['schedule', 'Doctors\' Schedule', 'clock'], ['patients', 'Patients', 'user']]],
     ['Services', [['lab', 'Laboratory', 'flask'], ['imaging', 'Diagnostics', 'scan'], ['results', 'Results & Sign-off', 'checkc'], ['pharmacy', 'Pharmacy', 'pill']]],
     ['Billing & Finance', [['billing', 'Billing & Cashier', 'receipt'], ['hmo', 'HMO & PhilHealth', 'shield'], ['ape', 'Corporate APE', 'brief'], ['finance', 'Finance', 'chart']]],
@@ -660,20 +668,20 @@ const NAV = [
 ];
 const ROLE_MODS = {
     owner: ['dashboard', 'analytics', 'approvals', 'frontdesk', 'appointments', 'schedule', 'patients', 'lab', 'imaging', 'results', 'pharmacy', 'billing', 'hmo', 'ape', 'finance', 'inventory', 'purchasing', 'equipment', 'hrdash', 'hr', 'onboard', 'leave', 'roster', 'dtr', 'payroll', 'govreports', 'relations', 'tv', 'audit', 'settings'],
-    frontdesk: ['frontdesk', 'appointments', 'schedule', 'patients', 'billing', 'hmo', 'ape', 'tv', 'settings'],
+    frontdesk: ['home', 'frontdesk', 'appointments', 'schedule', 'patients', 'billing', 'hmo', 'ape', 'tv', 'settings'],
     doctor: ['today', 'mysched', 'patients', 'results', 'templates', 'earnings', 'settings'],
-    medtech: ['lab', 'results', 'patients', 'inventory', 'equipment', 'settings'],
-    radtech: ['imaging', 'results', 'patients', 'inventory', 'equipment', 'settings'],
-    pharmacist: ['pharmacy', 'inventory', 'purchasing', 'settings'],
+    medtech: ['home', 'lab', 'results', 'patients', 'inventory', 'equipment', 'settings'],
+    radtech: ['home', 'imaging', 'results', 'patients', 'inventory', 'equipment', 'settings'],
+    pharmacist: ['home', 'pharmacy', 'inventory', 'purchasing', 'settings'],
     hr: ['hrdash', 'hr', 'onboard', 'leave', 'roster', 'dtr', 'payroll', 'govreports', 'relations', 'settings']
 };
 const MOB_TABS = {
     owner: ['dashboard', 'frontdesk', 'billing', 'payroll'],
-    frontdesk: ['frontdesk', 'appointments', 'patients', 'billing'],
+    frontdesk: ['home', 'frontdesk', 'appointments', 'billing'],
     doctor: ['today', 'patients', 'results', 'mysched', 'earnings'],
-    medtech: ['lab', 'results', 'patients', 'inventory'],
-    radtech: ['imaging', 'results', 'patients', 'inventory'],
-    pharmacist: ['pharmacy', 'inventory', 'purchasing'],
+    medtech: ['home', 'lab', 'results', 'patients', 'inventory'],
+    radtech: ['home', 'imaging', 'results', 'patients', 'inventory'],
+    pharmacist: ['home', 'pharmacy', 'inventory', 'purchasing'],
     hr: ['hrdash', 'hr', 'dtr', 'payroll']
 };
 const modMeta = id => { for (const g of NAV)
@@ -791,12 +799,13 @@ function drawTopbar(mod) {
         (ME.role === 'owner' ? '<select class="branch" data-act="branch"><option>Main Branch</option><option>+ Add branch</option></select>' : '') +
         '<button class="ib" data-act="dark" title="Light / dark">' + ic(DB.dark ? 'sun' : 'moon') + '</button>' +
         '<div style="position:relative"><button class="ib" data-act="notifs" title="Notifications">' + ic('bell') + (unread ? '<i class="pip"></i>' : '') + '</button></div>' +
+        '<button class="ib mob-only tb-me" data-act="profile" title="Account"><span class="av" style="width:30px;height:30px;font-size:11px;background:var(--em)">' + initials(ME.name) + '</span></button>' +
         '<div class="tb-user hide-m"><div class="av" style="width:34px;height:34px;font-size:12px">' + initials(ME.name) + '</div><div><div class="b small">' + esc(ME.name.split(',')[0]) + '</div><div class="xs muted">' + esc(ME.title) + '</div></div></div>';
 }
 function isForMe(n) { return n.to.includes(ME.role) || (ME.doc && n.to.includes(ME.doc)); }
 function drawBnav(mod) {
     const tabs = MOB_TABS[ME.role];
-    let h = tabs.map(t => { const m = modMeta(t); return '<a href="#/app/' + t + '" class="' + (t === mod || (mod === 'consult' && t === 'today') || (mod === 'patient' && t === 'patients') ? 'on' : '') + '">' + ic(m[2]) + '<span>' + m[1].replace('Front Desk & Queue', 'Queue').replace('Results & Sign-off', 'Results').replace('Billing & Cashier', 'Billing').replace('My Schedule', 'Schedule').replace('My Earnings', 'Earnings').replace('Employees & Leave', 'Employees').replace('Time Records (DTR)', 'DTR') + '</span></a>'; }).join('');
+    let h = tabs.map(t => { const m = modMeta(t); return '<a href="#/app/' + t + '" class="' + (t === mod || (mod === 'consult' && t === 'today') || (mod === 'patient' && t === 'patients') ? 'on' : '') + '">' + ic(m[2]) + '<span>' + m[1].replace('Front Desk & Queue', 'Queue').replace('Results & Sign-off', 'Results').replace('Billing & Cashier', 'Billing').replace('My Calendar', 'Calendar').replace('My Dashboard', 'Home').replace('My Earnings', 'Earnings').replace('Employees & Leave', 'Employees').replace('Time Records (DTR)', 'DTR') + '</span></a>'; }).join('');
     if (tabs.length < 5)
         h += '<a data-act="drawer">' + ic('more') + '<span>More</span></a>';
     $('.bnav').innerHTML = h;
@@ -868,6 +877,7 @@ Object.assign(ACT, {
     }
     catch (e) { } },
     dark: () => { DB.dark = !DB.dark; saveDB(); document.body.classList.toggle('dark', DB.dark); renderApp(CUR.mod, CUR.args); },
+    profile: () => { modal('Account', '<div class="flex mb12"><div class="av" style="width:48px;height:48px;font-size:16px;background:var(--em)">' + initials(ME.name) + '</div><div><div class="b">' + esc(ME.name) + '</div><div class="small muted">' + esc(ME.title) + '</div></div></div><div class="vcol"><a class="btn" href="#/app/settings" onclick="closeModal()">' + ic('gear') + 'Settings</a><button class="btn" onclick="closeModal();ACT.dark()">' + ic(DB.dark ? 'sun' : 'moon') + (DB.dark ? 'Light mode' : 'Dark mode') + '</button><a class="btn" href="#/kiosk" onclick="closeModal()">' + ic('clock') + 'Staff time clock</a><button class="btn danger" onclick="closeModal();logout()">' + ic('logout') + 'Sign out</button></div>'); },
     notifs: (a) => {
         const ex = $('.drop');
         if (ex) {
@@ -902,34 +912,58 @@ function table(cols, rows, opts = {}) {
 function patientCell(p) { return '<div class="flex"><div class="av" style="width:30px;height:30px;font-size:11px;background:' + (p.sex === 'F' ? '#be185d' : '#1d4ed8') + '">' + initials(pname(p)) + '</div><div><div class="b">' + esc(pname(p)) + '</div><div class="xs muted">' + p.pid + ' &middot; ' + ageTxt(p.bdate) + ' ' + p.sex + '</div></div></div>'; }
 
 "use strict";
-/* ===== Charts: Apache ECharts with the Vitalis theme ===== */
-const PAL = {
-    clinic: ['#15803d', '#4ade80'], lab: ['#0f766e', '#2dd4bf'], imaging: ['#65a30d', '#bef264'], pharmacy: ['#0B3D2E', '#34d399'],
-    em: ['#16A34A', '#86efac'], teal: ['#0d9488', '#5eead4'], lime: ['#84cc16', '#d9f99d'], deep: ['#0B3D2E', '#1f7a5a'], amber: ['#d97706', '#fcd34d'], red: ['#dc2626', '#fca5a5'], slate: ['#64748b', '#cbd5e1']
+/* ===== Charts: Apache ECharts, palette and style chosen in Settings ===== */
+const PALETTES = {
+    clear: { name: 'Vitalis Clear', clinic: ['#16A34A', '#4ADE80'], lab: ['#2563EB', '#60A5FA'], imaging: ['#F59E0B', '#FCD34D'], pharmacy: ['#8B5CF6', '#C4B5FD'], extra: ['#0D9488', '#EC4899', '#64748B', '#84CC16'] },
+    greens: { name: 'Emerald greens', clinic: ['#15803d', '#4ade80'], lab: ['#0f766e', '#2dd4bf'], imaging: ['#65a30d', '#bef264'], pharmacy: ['#0B3D2E', '#34d399'], extra: ['#22C55E', '#14B8A6', '#A3E635', '#166534'] },
+    ocean: { name: 'Ocean', clinic: ['#0369A1', '#38BDF8'], lab: ['#0D9488', '#5EEAD4'], imaging: ['#1E40AF', '#93C5FD'], pharmacy: ['#0891B2', '#67E8F9'], extra: ['#0EA5E9', '#14B8A6', '#6366F1', '#64748B'] },
+    sunset: { name: 'Sunset', clinic: ['#EA580C', '#FDBA74'], lab: ['#DB2777', '#F9A8D4'], imaging: ['#CA8A04', '#FDE047'], pharmacy: ['#7C3AED', '#C4B5FD'], extra: ['#F43F5E', '#F59E0B', '#8B5CF6', '#64748B'] }
 };
-const SERIES_COLORS = ['#16A34A', '#14B8A6', '#A3E635', '#0B3D2E', '#22C55E', '#0EA5E9', '#65A30D', '#5EEAD4'];
+const CHART_STYLES = [['line', 'Line'], ['area', 'Area'], ['grouped', 'Bars side by side'], ['stacked', 'Stacked bars'], ['hbar', 'Horizontal bars']];
+const MIX_STYLES = [['donut', 'Donut'], ['pie', 'Pie'], ['bars', 'Bars']];
+const PAL = { clinic: [], lab: [], imaging: [], pharmacy: [], em: [], teal: [], lime: [], deep: [], amber: ['#d97706', '#fcd34d'], red: ['#dc2626', '#fca5a5'], slate: ['#94a3b8', '#cbd5e1'] };
+let SERIES_COLORS = [];
+function chartPrefs() { return (typeof DB !== 'undefined' && DB && DB.chart) || { style: 'line', mix: 'donut', pal: 'clear' }; }
+function applyPalette() {
+    const p = PALETTES[chartPrefs().pal] || PALETTES.clear;
+    ['clinic', 'lab', 'imaging', 'pharmacy'].forEach(k => PAL[k] = p[k]);
+    PAL.em = p.clinic;
+    PAL.teal = p.lab;
+    PAL.lime = p.imaging;
+    PAL.deep = p.pharmacy;
+    SERIES_COLORS = [p.clinic[0], p.lab[0], p.imaging[0], p.pharmacy[0]].concat(p.extra);
+    if (typeof document !== 'undefined') {
+        const r = document.documentElement.style;
+        r.setProperty('--c-clinic', p.clinic[0]);
+        r.setProperty('--c-lab', p.lab[0]);
+        r.setProperty('--c-imaging', p.imaging[0]);
+        r.setProperty('--c-pharmacy', p.pharmacy[0]);
+    }
+}
+applyPalette();
 let EC_Q = [], EC_LIVE = [];
 const hasEC = () => typeof window !== 'undefined' && !!window.echarts && typeof window.echarts.init === 'function';
 function grad(c, horiz) { if (!hasEC())
-    return c[0]; return new echarts.graphic.LinearGradient(0, horiz ? 0 : 1, horiz ? 1 : 0, 0, [{ offset: 0, color: c[0] }, { offset: 1, color: c[1] }]); }
-function areaGrad(color) { if (!hasEC())
-    return color; return new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: color + '55' }, { offset: 1, color: color + '00' }]); }
+    return c[0]; return new echarts.graphic.LinearGradient(0, horiz ? 0 : 1, horiz ? 1 : 0, 0, [{ offset: 0, color: c[0] }, { offset: 1, color: c[0] + 'CC' }]); }
+function areaGrad(color, strong) { if (!hasEC())
+    return color; return new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: color + (strong ? '66' : '40') }, { offset: 1, color: color + '05' }]); }
 function themeVars() {
     const dark = document.body.classList.contains('dark');
-    return { dark, ink: dark ? '#e6efe9' : '#0f1f19', muted: dark ? '#93a69c' : '#6b7c74', line: dark ? '#1f3329' : '#e8eeea', card: dark ? '#10201a' : '#ffffff' };
+    return { dark, ink: dark ? '#e6efe9' : '#0f1f19', muted: dark ? '#93a69c' : '#6b7c74', line: dark ? '#1f3329' : '#edf1ee', card: dark ? '#10201a' : '#ffffff' };
 }
 function baseOpt() {
     const v = themeVars();
     return {
         textStyle: { fontFamily: 'Inter, system-ui, sans-serif', color: v.muted },
-        animationDuration: 900, animationEasing: 'cubicOut', animationDurationUpdate: 500,
-        tooltip: { backgroundColor: v.dark ? '#0d1b16' : 'rgba(255,255,255,.97)', borderColor: v.line, borderWidth: 1, padding: [10, 12], textStyle: { color: v.ink, fontSize: 12 }, extraCssText: 'border-radius:12px;box-shadow:0 10px 30px rgba(11,61,46,.15);' },
+        animationDuration: 800, animationEasing: 'cubicOut', animationDurationUpdate: 400,
+        tooltip: { backgroundColor: v.dark ? '#0d1b16' : 'rgba(255,255,255,.98)', borderColor: v.line, borderWidth: 1, padding: [10, 12], textStyle: { color: v.ink, fontSize: 12 }, extraCssText: 'border-radius:12px;box-shadow:0 10px 30px rgba(11,61,46,.15);' },
         grid: { left: 8, right: 12, top: 18, bottom: 6, containLabel: true }
     };
 }
-function axisCat(data, extra) { const v = themeVars(); return Object.assign({ type: 'category', data, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: v.muted, fontSize: 11, margin: 10 } }, extra || {}); }
-function axisVal(money, extra) { const v = themeVars(); return Object.assign({ type: 'value', splitNumber: 4, axisLabel: { color: v.muted, fontSize: 11, formatter: x => money ? (x >= 1e6 ? '₱' + (x / 1e6).toFixed(1) + 'M' : x >= 1000 ? '₱' + Math.round(x / 1000) + 'k' : '₱' + x) : x }, splitLine: { lineStyle: { color: v.line, type: [4, 4] } } }, extra || {}); }
-const moneyTip = p => { const arr = Array.isArray(p) ? p : [p]; return '<b>' + arr[0].axisValueLabel + '</b><br>' + arr.filter(x => x.value).map(x => x.marker + x.seriesName + ' <b style="float:right;margin-left:14px">' + peso0(x.value) + '</b>').join('<br>') + (arr.length > 1 ? '<div style="border-top:1px solid #e5e7eb;margin-top:6px;padding-top:6px">Total <b style="float:right">' + peso0(sum(arr, x => x.value || 0)) + '</b></div>' : ''); };
+function axisCat(data, extra) { const v = themeVars(); return Object.assign({ type: 'category', data, axisLine: { show: true, lineStyle: { color: v.line } }, axisTick: { show: false }, axisLabel: { color: v.muted, fontSize: 11, margin: 10, hideOverlap: true } }, extra || {}); }
+function axisVal(money, extra) { const v = themeVars(); return Object.assign({ type: 'value', splitNumber: 4, axisLabel: { color: v.muted, fontSize: 11, formatter: x => money ? (x >= 1e6 ? '₱' + (x / 1e6).toFixed(1) + 'M' : x >= 1000 ? '₱' + Math.round(x / 1000) + 'k' : '₱' + x) : x }, splitLine: { lineStyle: { color: v.line } } }, extra || {}); }
+const moneyTip = p => { const arr = Array.isArray(p) ? p : [p]; return '<b>' + (arr[0].axisValueLabel || arr[0].name) + '</b><br>' + arr.map(x => x.marker + x.seriesName + ' <b style="float:right;margin-left:14px">' + peso0(x.value) + '</b>').join('<br>') + (arr.length > 1 ? '<div style="border-top:1px solid #e5e7eb;margin-top:6px;padding-top:6px">Total <b style="float:right">' + peso0(sum(arr, x => x.value || 0)) + '</b></div>' : ''); };
+const legendOpt = () => ({ top: 0, right: 0, icon: 'circle', itemWidth: 9, itemHeight: 9, itemGap: 14, textStyle: { color: themeVars().muted, fontSize: 12 } });
 /* Placeholders: return a div; options are queued and mounted after render */
 function ec(opt, h, fb) { const id = 'ec' + Math.random().toString(36).slice(2, 9); EC_Q.push({ id, opt, fb }); return '<div class="ec" id="' + id + '" style="height:' + (h ? h + 'px' : '100%') + '"></div>'; }
 function mountCharts() {
@@ -969,42 +1003,50 @@ function disposeCharts() { EC_LIVE.forEach(i => { try {
 catch (e) { } }); EC_LIVE = []; }
 /* Builders */
 function ecStackBar(labels, series, opt = {}) {
-    return ec(() => ({
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(22,163,74,.06)' } }, formatter: opt.money ? moneyTip : undefined },
-        legend: opt.legend ? { top: 0, right: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 10, textStyle: { color: themeVars().muted } } : undefined,
-        grid: { left: 6, right: 8, top: opt.legend ? 34 : 14, bottom: 4, containLabel: true },
-        xAxis: axisCat(labels), yAxis: axisVal(opt.money),
-        series: series.map((s, i) => ({ name: s.name, type: 'bar', stack: opt.stack === false ? undefined : 'a', barWidth: opt.bw || '48%', data: s.data, itemStyle: { color: grad(s.c), borderRadius: (i === series.length - 1 || opt.stack === false) ? [7, 7, 2, 2] : 0 }, emphasis: { focus: 'series' }, animationDelay: k => k * 35 + i * 80 }))
-    }), opt.h, () => barChart(labels, series.map(s => ({ name: s.name, color: s.c[0], data: s.data })), { money: opt.money }));
+    return ec(() => {
+        const style = opt.style || chartPrefs().style, multi = series.length > 1;
+        const leg = (opt.legend || multi) ? legendOpt() : undefined, top = leg ? 34 : 14;
+        const tip = { trigger: 'axis', axisPointer: { type: style === 'line' || style === 'area' ? 'line' : 'shadow', shadowStyle: { color: 'rgba(15,31,25,.04)' } }, formatter: opt.money ? moneyTip : undefined };
+        if (style === 'hbar')
+            return { tooltip: tip, legend: leg, grid: { left: 6, right: 16, top, bottom: 4, containLabel: true }, yAxis: axisCat(labels, { inverse: true }), xAxis: axisVal(opt.money), series: series.map(s => ({ name: s.name, type: 'bar', barMaxWidth: 12, barGap: '20%', data: s.data, itemStyle: { color: s.c[0], borderRadius: [0, 6, 6, 0] }, emphasis: { focus: 'series' } })) };
+        if (style === 'line' || style === 'area')
+            return { tooltip: tip, legend: leg, grid: { left: 6, right: 12, top, bottom: 4, containLabel: true }, xAxis: axisCat(labels, { boundaryGap: false }), yAxis: axisVal(opt.money), series: series.map(s => ({ name: s.name, type: 'line', smooth: 0.35, data: s.data, symbol: 'circle', symbolSize: 6, showSymbol: series.length === 1 && labels.length < 10, lineStyle: { width: 2.6, color: s.c[0] }, itemStyle: { color: s.c[0], borderColor: '#fff', borderWidth: 2 }, areaStyle: style === 'area' || series.length === 1 ? { color: areaGrad(s.c[0], style === 'area') } : undefined, emphasis: { focus: 'series' } })) };
+        const stacked = style === 'stacked' && multi;
+        return { tooltip: tip, legend: leg, grid: { left: 6, right: 8, top, bottom: 4, containLabel: true }, xAxis: axisCat(labels), yAxis: axisVal(opt.money), series: series.map((s, i) => ({ name: s.name, type: 'bar', stack: stacked ? 'a' : undefined, barMaxWidth: stacked || !multi ? 26 : 10, barGap: '25%', data: s.data, itemStyle: { color: grad(s.c), borderRadius: !stacked || i === series.length - 1 ? [5, 5, 0, 0] : 0 }, emphasis: { focus: 'series' }, animationDelay: k => k * 25 })) };
+    }, opt.h, () => barChart(labels, series.map(s => ({ name: s.name, color: s.c[0], data: s.data })), { money: opt.money, stacked: chartPrefs().style === 'stacked' }));
 }
 function ecArea(labels, data, opt = {}) {
-    const color = opt.color || '#16A34A';
+    const color = opt.color || PAL.em[0];
+    const st = chartPrefs().style;
+    if (st === 'grouped' || st === 'stacked' || st === 'hbar')
+        return ecStackBar(labels, [{ name: opt.name || 'Value', c: [color, color], data }].concat(opt.second ? [{ name: opt.second.name, c: [opt.second.color || PAL.teal[0], opt.second.color || PAL.teal[0]], data: opt.second.data }] : []), { money: opt.money, h: opt.h });
     return ec(() => ({
         tooltip: { trigger: 'axis', formatter: opt.money ? moneyTip : undefined },
-        grid: { left: 6, right: 10, top: 16, bottom: 4, containLabel: true },
+        grid: { left: 6, right: 14, top: 16, bottom: 4, containLabel: true },
         xAxis: axisCat(labels, { boundaryGap: false }), yAxis: axisVal(opt.money),
-        series: [{ name: opt.name || 'Value', type: 'line', smooth: 0.45, data, symbol: 'circle', symbolSize: 7, showSymbol: false, lineStyle: { width: 3, color, shadowColor: color + '55', shadowBlur: 10, shadowOffsetY: 6 }, itemStyle: { color, borderColor: '#fff', borderWidth: 2 }, areaStyle: { color: areaGrad(color) },
-                markPoint: opt.mark === false ? undefined : { symbol: 'pin', symbolSize: 38, data: [{ type: 'max', name: 'Max' }], label: { fontSize: 10, color: '#fff' }, itemStyle: { color } },
-                markLine: opt.avg ? { symbol: 'none', lineStyle: { color: themeVars().muted, type: [5, 5] }, label: { formatter: 'avg {c}', color: themeVars().muted, fontSize: 10 }, data: [{ type: 'average' }] } : undefined }]
-            .concat(opt.second ? [{ name: opt.second.name, type: 'line', smooth: 0.45, data: opt.second.data, showSymbol: false, lineStyle: { width: 2, type: [6, 5], color: opt.second.color || '#14B8A6' }, itemStyle: { color: opt.second.color || '#14B8A6' } }] : [])
+        series: [{ name: opt.name || 'Value', type: 'line', smooth: 0.35, data, symbol: 'circle', symbolSize: 7, showSymbol: labels.length <= 14, lineStyle: { width: 3, color }, itemStyle: { color, borderColor: '#fff', borderWidth: 2 }, areaStyle: { color: areaGrad(color, st === 'area') },
+                markLine: opt.avg ? { symbol: 'none', lineStyle: { color: themeVars().muted, type: [5, 5] }, label: { formatter: 'Average {c}', position: 'insideEndTop', color: themeVars().muted, fontSize: 10 }, data: [{ type: 'average' }], precision: 0 } : undefined }]
+            .concat(opt.second ? [{ name: opt.second.name, type: 'line', smooth: 0.35, data: opt.second.data, showSymbol: false, lineStyle: { width: 2, type: [6, 5], color: opt.second.color || PAL.teal[0] }, itemStyle: { color: opt.second.color || PAL.teal[0] } }] : [])
     }), opt.h, () => lineChart(labels, data, { color }));
 }
 function ecDonut(parts, center, opt = {}) {
-    const v = themeVars();
+    const v = themeVars(), mix = opt.mix || chartPrefs().mix, total = sum(parts, p => p.value) || 1;
+    if (mix === 'bars')
+        return ecHBar(parts.map(p => p.label), parts.map(p => Math.round(p.value)), { money: opt.money, h: opt.h, colors: parts.map((p, i) => (p.c || [SERIES_COLORS[i]])[0]), pct: total });
     return ec(() => ({
         tooltip: { trigger: 'item', formatter: p => p.marker + p.name + '<br><b>' + (opt.money ? peso0(p.value) : num(p.value)) + '</b> (' + p.percent + '%)' },
-        legend: opt.legend ? { orient: 'vertical', right: 0, top: 'middle', icon: 'circle', itemWidth: 9, textStyle: { color: v.muted, fontSize: 12 } } : undefined,
-        graphic: center ? [{ type: 'text', left: opt.legend ? '30%' : 'center', top: '42%', style: { text: center[0], fill: v.muted, fontSize: 11, textAlign: 'center', fontFamily: 'Inter' } }, { type: 'text', left: opt.legend ? '30%' : 'center', top: '50%', style: { text: center[1], fill: v.ink, fontSize: 18, fontWeight: 800, textAlign: 'center', fontFamily: 'Inter' } }] : undefined,
-        series: [{ type: 'pie', radius: ['60%', '84%'], center: [opt.legend ? '32%' : '50%', '50%'], padAngle: 2, avoidLabelOverlap: true, label: { show: false }, itemStyle: { borderRadius: 8, borderColor: v.card, borderWidth: 2 }, emphasis: { scale: true, scaleSize: 6 },
-                data: parts.map((p, i) => ({ name: p.label, value: Math.round(p.value), itemStyle: { color: grad(p.c || [SERIES_COLORS[i], SERIES_COLORS[i]], true) } })), animationType: 'scale', animationEasing: 'elasticOut' }]
-    }), opt.h, () => donut(parts.map(p => ({ label: p.label, value: p.value, color: (p.c || [SERIES_COLORS[0]])[0] })), center));
+        legend: opt.legend ? { orient: 'vertical', right: 4, top: 'middle', icon: 'circle', itemWidth: 9, itemGap: 12, textStyle: { color: v.ink, fontSize: 12, rich: { p: { color: v.muted, fontSize: 11, padding: [0, 0, 0, 4] } } }, formatter: n => { const x = parts.find(q => q.label === n); return n + ' {p|' + Math.round((x ? x.value : 0) / total * 100) + '%}'; } } : undefined,
+        graphic: center && mix === 'donut' ? [{ type: 'text', left: opt.legend ? '25%' : 'center', top: '41%', style: { text: center[0], fill: v.muted, fontSize: 11, textAlign: 'center', fontFamily: 'Inter' } }, { type: 'text', left: opt.legend ? '25%' : 'center', top: '50%', style: { text: center[1], fill: v.ink, fontSize: 17, fontWeight: 800, textAlign: 'center', fontFamily: 'Inter' } }] : undefined,
+        series: [{ type: 'pie', radius: mix === 'pie' ? ['0%', '78%'] : ['56%', '80%'], center: [opt.legend ? '30%' : '50%', '50%'], padAngle: mix === 'pie' ? 0 : 1.5, label: { show: false }, itemStyle: { borderRadius: mix === 'pie' ? 4 : 6, borderColor: v.card, borderWidth: 2 }, emphasis: { scale: true, scaleSize: 5 },
+                data: parts.map((p, i) => ({ name: p.label, value: Math.round(p.value), itemStyle: { color: (p.c || [SERIES_COLORS[i]])[0] } })) }]
+    }), opt.h, () => donut(parts.map((p, i) => ({ label: p.label, value: p.value, color: (p.c || [SERIES_COLORS[i]])[0] })), center));
 }
 function ecHBar(labels, data, opt = {}) {
     return ec(() => ({
         tooltip: { trigger: 'axis', axisPointer: { type: 'none' }, formatter: p => p[0].name + ': <b>' + (opt.money ? peso0(p[0].value) : num(p[0].value)) + (opt.unit || '') + '</b>' },
-        grid: { left: 4, right: 40, top: 6, bottom: 0, containLabel: true },
+        grid: { left: 4, right: opt.pct ? 110 : 48, top: 6, bottom: 0, containLabel: true },
         xAxis: { type: 'value', show: false, max: opt.max }, yAxis: axisCat(labels, { inverse: true, axisLabel: { color: themeVars().ink, fontSize: 12, width: opt.lw || 130, overflow: 'truncate' } }),
-        series: [{ type: 'bar', data, barWidth: 12, showBackground: true, backgroundStyle: { color: themeVars().line, borderRadius: 8 }, itemStyle: { color: grad(opt.c || PAL.em, true), borderRadius: 8 }, label: { show: true, position: 'right', color: themeVars().muted, fontSize: 11, formatter: p => opt.money ? peso0(p.value) : p.value + (opt.unit || '') }, animationDelay: k => k * 60 }]
+        series: [{ type: 'bar', data: data.map((d, i) => ({ value: d, itemStyle: opt.colors ? { color: opt.colors[i] } : undefined })), barWidth: 12, showBackground: true, backgroundStyle: { color: themeVars().line, borderRadius: 8 }, itemStyle: { color: (opt.c || PAL.em)[0], borderRadius: 8 }, label: { show: true, position: 'right', color: themeVars().ink, fontWeight: 600, fontSize: 11, formatter: p => (opt.money ? peso0(p.value) : p.value + (opt.unit || '')) + (opt.pct ? '  (' + Math.round(p.value / opt.pct * 100) + '%)' : '') }, animationDelay: k => k * 60 }]
     }), opt.h, () => table([['Item'], ['Value', 'num']], labels.map((l, i) => '<tr><td>' + esc(l) + '</td><td class="num">' + (opt.money ? peso0(data[i]) : data[i]) + '</td></tr>')));
 }
 function ecGauge(value, max, label, opt = {}) {
@@ -1037,9 +1079,9 @@ function ecRadar(indicators, sets, opt = {}) {
 }
 function ecCombo(labels, bars, line, opt = {}) {
     return ec(() => ({
-        tooltip: { trigger: 'axis' }, legend: { top: 0, right: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 10, textStyle: { color: themeVars().muted } },
+        tooltip: { trigger: 'axis', formatter: opt.money ? moneyTip : undefined }, legend: legendOpt(),
         grid: { left: 6, right: 8, top: 34, bottom: 4, containLabel: true }, xAxis: axisCat(labels), yAxis: [axisVal(opt.money), axisVal(false, { show: false })],
-        series: [{ name: bars.name, type: 'bar', barWidth: '44%', data: bars.data, itemStyle: { color: grad(bars.c || PAL.em), borderRadius: [7, 7, 2, 2] } }, { name: line.name, type: 'line', yAxisIndex: 1, smooth: 0.4, data: line.data, symbol: 'circle', symbolSize: 7, lineStyle: { width: 3, color: line.color || '#0B3D2E' }, itemStyle: { color: line.color || '#0B3D2E', borderColor: '#fff', borderWidth: 2 } }]
+        series: [{ name: bars.name, type: 'bar', barWidth: '44%', data: bars.data, itemStyle: { color: grad(bars.c || PAL.em), borderRadius: [6, 6, 0, 0] } }, { name: line.name, type: 'line', yAxisIndex: 1, smooth: 0.4, data: line.data, symbol: 'circle', symbolSize: 7, lineStyle: { width: 3, color: line.color || PAL.lab[0] }, itemStyle: { color: line.color || PAL.lab[0], borderColor: '#fff', borderWidth: 2 } }]
     }), opt.h, () => barChart(labels, [{ name: bars.name, color: (bars.c || PAL.em)[0], data: bars.data }], { money: opt.money }));
 }
 
@@ -1115,7 +1157,7 @@ function renderSite(section) {
         '<div class="s-grid3">' + DB.doctors.filter(d => d.dept !== 'clinic').map(d => '<div class="s-card doc-card"><div class="doc-av" style="background:' + d.color + '">' + initials(d.name) + '</div><div><h3>' + d.name + '</h3><div style="color:#5a7268;font-size:14px">' + d.spec + '</div><div class="small mt8" style="color:#5a7268">Reads and signs ' + (d.dept === 'lab' ? 'laboratory' : 'X-ray, ultrasound and ECG') + ' results</div></div></div>').join('') + '</div></div></section>';
     // packages
     h += '<section class="s-sec" id="s-packages"><div class="s-wrap"><div class="s-head"><div><div class="s-eyebrow">Packages</div><h2 class="s-title">Health packages</h2></div><p class="s-lead" style="max-width:460px">Bundled tests at one price. Companies can book annual physical exams for the whole team.</p></div><div class="s-grid4">' +
-        DB.packages.map((p, i) => '<div class="s-card pkg' + (i === 0 ? ' feat' : '') + '">' + (i === 0 ? '<span class="tag">Most booked</span>' : '') + '<h3>' + p.name + '</h3><div class="price">' + peso0(p.price) + '</div><p>' + p.desc + '</p><ul>' + p.items.map(x => '<li>' + svc(x).name + '</li>').join('') + '</ul></div>').join('') + '</div></div></section>';
+        DB.packages.map((p, i) => '<div class="s-card pkg' + (i === 0 ? ' feat' : '') + '">' + (i === 0 ? '<span class="tag">Most booked</span>' : '') + '<h3>' + p.name + '</h3><div class="price">' + peso0(p.price) + '</div><p>' + p.desc + '</p><ul>' + p.items.map(x => '<li>' + svc(x).name + '</li>').join('') + '</ul><button class="btn ' + (i === 0 ? '' : 'pri') + ' mt12" style="' + (i === 0 ? 'background:var(--lime);color:#0B3D2E;border-color:var(--lime)' : '') + '" data-sact="bookpkg" data-id="' + p.id + '">Book this package</button></div>').join('') + '</div></div></section>';
     h += '<section class="s-sec alt" id="s-hmo"><div class="s-wrap"><div class="s-eyebrow">HMO and PhilHealth</div><h2 class="s-title">Accredited partners</h2><p class="s-lead">Bring your HMO card and a valid ID. We process your LOA at the front desk.</p><div class="hmo-row">' + DB.hmos.map(x => '<div>' + x.name + '</div>').join('') + '<div>PhilHealth</div></div></div></section>';
     // booking
     h += '<section class="s-sec" id="s-book"><div class="s-wrap s-split"><div><div class="s-eyebrow">Online booking</div><h2 class="s-title">Book your visit in a minute</h2><p class="s-lead">Choose a doctor or service, pick a time, and you are in the queue. Your booking goes straight to our front desk.</p><div class="mt16">' +
@@ -1172,6 +1214,13 @@ function siteClick(e) {
         f.type.value = 'consult';
         f.doc.value = a.dataset.id;
         f.type.dispatchEvent(new Event('change'));
+        scrollToSec('book');
+    }
+    if (k === 'bookpkg') {
+        const f = $('#bookForm');
+        f.type.value = 'package';
+        f.type.dispatchEvent(new Event('change'));
+        f.svc.value = a.dataset.id;
         scrollToSec('book');
     }
     if (k === 'filldemo') {
@@ -1241,7 +1290,7 @@ function lookupResult(ref, bdate) {
         modal('Result not found', '<p>We could not find a released result with that reference number and birthdate. Please check your result slip, or call us at ' + CLINIC.phone + '.</p>', { foot: '<button class="btn pri" data-close>OK</button>' });
         return;
     }
-    modal('Your result', '<div id="resdoc">' + resultDoc(r.v, r.it) + '</div>', { size: 'lg', foot: '<button class="btn" data-close>Close</button><button class="btn pri" onclick="printEl(\'#resdoc .doc-paper\')">' + ic('dl') + 'Download / Print PDF</button>' });
+    modal('Your result', '<div id="resdoc" class="paper-wrap">' + resultDoc(r.v, r.it) + '</div>', { size: 'xl', foot: '<button class="btn" data-close>Close</button><button class="btn pri" onclick="printEl(\'#resdoc .doc-paper\')">' + ic('dl') + 'Download / Print PDF</button>' });
 }
 function verifyCode(it) { let h = 0; const s = (it.ref || '') + it.svc; for (const c of s)
     h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'VHS-' + h.toString(36).toUpperCase().slice(0, 6); }
@@ -1305,15 +1354,17 @@ function renderLogin() {
         return;
     }
     const T = todayISO(), tv = DB.visits.filter(v => v.date === T).length;
-    $('#root').innerHTML = '<div class="login2"><div class="l-art"><a class="flex" href="#/" style="color:#fff">' + brandMark(44) + '<div><b style="font-size:18px">Vitalis Health Station</b><div style="color:var(--lime);letter-spacing:.12em;text-transform:uppercase;font-size:10.5px;font-weight:700">Staff Portal</div></div></a>' +
-        '<div><h2>Clinic, lab, diagnostics, pharmacy, finance and HR. <em>One system.</em></h2><p style="color:#cfe5da;max-width:440px;font-size:15px;margin-top:14px">Each staff member sees only what their role needs. Doctors can sign in from their phone, wherever they are.</p>' +
-        '<div class="flex wrap mt16" style="gap:14px"><div class="glass float1" style="min-width:170px"><div class="small" style="color:#b5d3c5">Patients today</div><div style="font-size:28px;font-weight:800">' + tv + '</div></div><div class="glass float2" style="min-width:170px"><div class="small" style="color:#b5d3c5">Doctors in clinic</div><div style="font-size:28px;font-weight:800">' + DB.doctors.filter(d => d.dept === 'clinic' && d.sched[dowOf(T)]).length + '</div></div><div class="glass float1" style="min-width:170px"><div class="small" style="color:#b5d3c5">Now serving</div><div style="font-size:28px;font-weight:800;color:var(--lime)">' + (DB.lastCall ? DB.lastCall.q : 'A001') + '</div></div></div></div>' +
-        '<div class="flex wrap small" style="gap:18px;color:#b5d3c5">' + [['shield', 'Role-based access'], ['phone', 'Works on mobile'], ['list', 'Full audit trail'], ['lock', 'Data Privacy Act ready']].map(x => '<span class="flex">' + ic(x[0]) + x[1] + '</span>').join('') + '</div></div>' +
-        '<div class="l-form"><div class="box"><a href="#/" class="small flex" style="color:#557066;margin-bottom:26px">' + ic('back') + 'Back to website</a><div class="flex" style="margin-bottom:6px">' + brandMark(40) + '<div><h2 style="font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0">Welcome back</h2><div class="small" style="color:#557066">Sign in to your Vitalis account</div></div></div>' +
-        '<form id="lf" class="vcol mt16"><div class="l-input">' + ic('user') + '<input class="inp" name="u" autocomplete="username" placeholder="Username" required></div><div class="l-input">' + ic('lock') + '<input class="inp" type="password" name="p" autocomplete="current-password" placeholder="Password" required></div><div id="lerr" class="small" style="color:#dc2626"></div><button class="btn pri lg" type="submit" style="height:46px">Sign in ' + ic('arrow') + '</button></form>' +
-        '<div class="flex mt16" style="gap:10px;color:#8aa197"><span style="flex:1;height:1px;background:#e3ece6"></span><span class="xs" style="font-weight:700;letter-spacing:.08em">DEMO ACCOUNTS &middot; PASSWORD demo1234</span><span style="flex:1;height:1px;background:#e3ece6"></span></div><div class="roles">' +
-        DB.users.map(a => { const lk = ROLE_LOOK[a.role]; return '<button class="role" data-u="' + a.u + '"><span class="ri" style="background:' + lk[0] + '">' + ic(lk[1]) + '</span><span><b>' + esc(a.name.replace(', RMT', '').replace(', RRT', '').replace(', RPh', '')) + '</b><span>' + esc(a.title) + '</span></span></button>'; }).join('') + '</div>' +
-        '<div class="flex between mt16 small"><a href="#/kiosk" class="flex">' + ic('clock') + ' Staff time clock</a><a href="#/tvdisplay" class="flex">' + ic('tv') + ' Queue display</a></div></div></div></div>';
+    const tc = cls => '<a class="btn ' + cls + '" href="#/kiosk">' + ic('clock') + 'Staff time clock</a>';
+    $('#root').innerHTML = '<div class="login2"><div class="l-art"><a class="flex" href="#/" style="color:#fff">' + brandMark(42) + '<div><b style="font-size:17px">Vitalis Health Station</b><div style="color:var(--lime);letter-spacing:.12em;text-transform:uppercase;font-size:10.5px;font-weight:700">Staff Portal</div></div></a>' +
+        '<div class="l-mid"><h2>Clinic, lab, diagnostics, pharmacy, finance and HR. <em>One system.</em></h2><p>Each staff member sees only what their role needs. Doctors can sign in from their phone, wherever they are.</p>' +
+        '<div class="l-stats"><div class="glass"><div class="small">Patients today</div><b>' + tv + '</b></div><div class="glass"><div class="small">Doctors in clinic</div><b>' + DB.doctors.filter(d => d.dept === 'clinic' && d.sched[dowOf(T)]).length + '</b></div><div class="glass"><div class="small">Now serving</div><b style="color:var(--lime)">' + (DB.lastCall ? DB.lastCall.q : 'A001') + '</b></div></div>' +
+        '<div class="l-tc">' + tc('lime') + '<span class="small" style="color:#b5d3c5">Clock in and out with your PIN</span></div></div>' +
+        '<div class="flex wrap small" style="gap:16px;color:#b5d3c5">' + [['shield', 'Role-based access'], ['phone', 'Works on mobile'], ['list', 'Full audit trail'], ['lock', 'Data Privacy Act ready']].map(x => '<span class="flex">' + ic(x[0]) + x[1] + '</span>').join('') + '</div></div>' +
+        '<div class="l-form"><div class="box"><a href="#/" class="small flex l-back">' + ic('back') + 'Back to website</a><div class="flex">' + brandMark(38) + '<div><h2 class="l-ttl">Welcome back</h2><div class="small" style="color:#557066">Sign in to your Vitalis account</div></div></div>' +
+        '<form id="lf" class="l-f"><div class="l-input">' + ic('user') + '<input class="inp" name="u" autocomplete="username" placeholder="Username" required></div><div class="l-input">' + ic('lock') + '<input class="inp" type="password" name="p" autocomplete="current-password" placeholder="Password" required></div><div id="lerr" class="small" style="color:#dc2626"></div><button class="btn pri lg" type="submit">Sign in ' + ic('arrow') + '</button></form>' +
+        '<div class="l-div"><span></span><b>DEMO ACCOUNTS &middot; PASSWORD demo1234</b><span></span></div><div class="roles">' +
+        DB.users.map(a => { const lk = ROLE_LOOK[a.role]; return '<button class="role" data-u="' + a.u + '" title="' + esc(a.name) + '"><span class="ri" style="background:' + lk[0] + '">' + ic(lk[1]) + '</span><span class="rt"><b>' + esc(a.name.replace(/, (RMT|RRT|RPh)/, '')) + '</b><span>' + esc(a.title) + '</span></span></button>'; }).join('') + '</div>' +
+        '<div class="l-tc-m">' + tc('') + '</div></div></div></div>';
     $('#root').onclick = e => { const b = e.target.closest('[data-u]'); if (b) {
         login(b.dataset.u);
         location.hash = '#/app';
@@ -1338,7 +1389,7 @@ function renderKiosk() {
     document.body.classList.remove('dark', 'inapp');
     const mobile = isPhoneDevice();
     let pin = '';
-    $('#root').innerHTML = '<div class="kiosk"><div class="kbox"><div class="flex" style="justify-content:center;margin-bottom:6px">' + brandMark(34) + '<b>Vitalis Staff Time Clock</b></div><div class="kmode" id="kmode">' + (mobile ? ic('pin') + '<span>Mobile: checking your location</span>' : ic('building') + '<span>Clinic device: no GPS needed</span>') + '</div><div class="clock mt8" id="kclock"></div><div id="kdate" style="color:#b5d3c5;font-size:13px"></div><div class="pin" id="kpin"></div><div id="kmsg" style="font-weight:600"></div><div class="keys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, '&larr;'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div><div class="small mt12" style="color:#9cc5b2">Enter your 4-digit PIN. Demo PINs: 1111 to 8888.</div><div class="flex between mt12 small"><a href="#/" style="color:#cfe5da">Website</a><a href="#/login" style="color:#cfe5da">Staff Login</a></div></div></div>';
+    $('#root').innerHTML = '<div class="kiosk"><div class="kbox"><div class="flex" style="justify-content:center;margin-bottom:6px">' + brandMark(34) + '<b>Vitalis Staff Time Clock</b></div><div class="kmode" id="kmode">' + (mobile ? ic('pin') + '<span>Mobile: checking your location</span>' : ic('building') + '<span>Clinic device: no GPS needed</span>') + '</div><div class="clock mt8" id="kclock"></div><div id="kdate" style="color:#b5d3c5;font-size:13px"></div><div class="pin" id="kpin"></div><div id="kmsg" style="font-weight:600"></div><div class="keys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, 'back'].map(k => '<button data-k="' + k + '" aria-label="' + (k === 'back' ? 'Delete last digit' : k === 'C' ? 'Clear' : k) + '">' + (k === 'back' ? '&#9003;' : k) + '</button>').join('') + '</div><div class="small mt12" style="color:#9cc5b2">Enter your 4-digit PIN. Demo PINs: 1111 to 8888.</div><div class="flex between mt12 small"><a href="#/" style="color:#cfe5da">Website</a><a href="#/login" style="color:#cfe5da">Staff Login</a></div></div></div>';
     const tick = () => { const d = new Date(); const c = $('#kclock'); if (!c) {
         clearInterval(KTIMER);
         return;
@@ -1359,9 +1410,9 @@ function renderKiosk() {
         const k = b.dataset.k;
         if (k === 'C')
             pin = '';
-        else if (k.length > 1)
+        else if (k === 'back')
             pin = pin.slice(0, -1);
-        else if (pin.length < 4)
+        else if (/^\d$/.test(k) && pin.length < 4)
             pin += k;
         draw();
         if (pin.length === 4) {
@@ -1521,13 +1572,13 @@ VIEWS.dashboard = (el) => {
     const hmoAR = sum(DB.claims.filter(c => c.status !== 'Paid'), c => c.amount);
     const low = lowStock(), present = DB.dtr.filter(d => d.date === T && d.status === 'Present').length;
     const H = DB.history.filter(x => dowOf(x.date) !== 0).slice(-13);
-    const labels = H.map(x => fdateS(x.date)).concat(['Today']);
+    const labels = H.map(x => fdateS(x.date));
     const keys = [['clinic', 'Clinic'], ['lab', 'Laboratory'], ['imaging', 'Diagnostics'], ['pharmacy', 'Pharmacy']];
-    const ser = keys.map(([k, n]) => ({ name: n, c: PAL[k], data: H.map(x => x[k]).concat([Math.round(rev[k])]) }));
+    const ser = keys.map(([k, n]) => ({ name: n, c: PAL[k], data: H.map(x => x[k]) }));
     const month = DB.history.filter(x => x.date.slice(0, 7) === T.slice(0, 7));
     const mix = keys.map(([k, n]) => ({ label: n, c: PAL[k], value: sum(month, x => x[k]) + rev[k] }));
     const mixT = sum(mix, m => m.value);
-    const pts = H.map(x => x.patients).concat([tv.length]);
+    const pts = H.map(x => x.patients);
     const daily = H.map(x => x.clinic + x.lab + x.imaging + x.pharmacy);
     const avgDay = sum(daily) / daily.length;
     const q = { Waiting: 0, 'In consult': 0, 'For tests': 0, 'For billing': 0, Completed: 0 };
@@ -1550,11 +1601,11 @@ VIEWS.dashboard = (el) => {
         kpiCard('HMO receivables', hmoAR, DB.claims.filter(c => c.status !== 'Paid').length + ' open claims', 'shield', 1, '#65a30d', 'hmo') +
         kpiCard('Low stock items', low.length, 'Medicines and consumables', 'box', 0, '#dc2626', 'inventory') +
         kpiCard('Staff present', present, 'of ' + DB.employees.length + ' employees', 'clock', 0, '#0B3D2E', 'dtr') + '</div>' +
-        '<div class="card s8"><div class="card-h"><h3>Revenue by department</h3><span class="sub">Last 14 clinic days</span></div><div class="chart">' + ecStackBar(labels, ser, { money: 1, legend: 1 }) + '</div></div>' +
+        '<div class="card s8"><div class="card-h"><h3>Revenue by department</h3><span class="sub">Last 13 clinic days</span></div><div class="chart">' + ecStackBar(labels, ser, { money: 1, legend: 1 }) + '</div></div>' +
         '<div class="card s4"><div class="card-h"><h3>Revenue mix</h3><span class="sub">' + MON[new Date().getMonth()] + ' to date</span></div><div class="chart">' + ecDonut(mix, ['This month', '₱' + Math.round(mixT / 1000) + 'k'], { money: 1, legend: 1 }) + '</div></div>' +
-        '<div class="card s4"><div class="card-h"><h3>Live patient flow</h3><a class="small" href="#/app/frontdesk">Open queue</a></div><div class="chart">' + ecHBar(flow.map(f => f[0]), flow.map(f => f[1]), { c: PAL.teal, lw: 80 }) + '</div></div>' +
+        '<div class="card s4"><div class="card-h"><h3>Live patient flow</h3><a class="small" href="#/app/frontdesk">Open queue</a></div><div class="chart">' + ecHBar(flow.map(f => f[0]), flow.map(f => f[1]), { lw: 80, colors: ['#F59E0B', PAL.lab[0], PAL.pharmacy[0], PAL.imaging[0], PAL.clinic[0]] }) + '</div></div>' +
         '<div class="card s4"><div class="card-h"><h3>Needs attention</h3><span class="bd r">' + alerts.length + '</span></div><div class="list">' + alerts.map(a => '<a class="li" href="#/app/' + a[3] + '" style="color:inherit"><span class="bd ' + a[0] + '" style="padding:5px">' + ic(a[1]) + '</span><div class="grow small">' + esc(a[2]) + '</div>' + ic('arrow') + '</a>').join('') + '</div></div>' +
-        '<div class="card s4"><div class="card-h"><h3>Patients per day</h3><span class="sub">with average</span></div><div class="chart">' + ecArea(labels, pts, { color: '#0d9488', name: 'Patients', avg: 1 }) + '</div></div></div>';
+        '<div class="card s4"><div class="card-h"><h3>Patients per day</h3><span class="sub">with average</span></div><div class="chart">' + ecArea(labels, pts, { color: PAL.lab[0], name: 'Patients', avg: 1 }) + '</div></div></div>';
 };
 /* ===== Front desk & queue ===== */
 VIEWS.frontdesk = (el) => {
@@ -1803,7 +1854,7 @@ VIEWS.patient = (el, args) => {
 };
 Object.assign(ACT, {
     ptvisit: a => openNewVisit(pat(a.dataset.id), {}),
-    viewres: a => { const v = DB.visits.find(x => x.id === a.dataset.v), it = v.items.find(x => x.id === a.dataset.i); modal(svc(it.svc).name, '<div id="rdoc">' + resultDoc(v, it) + '</div>', { size: 'lg', foot: '<button class="btn" data-close>Close</button><button class="btn pri" onclick="printEl(\'#rdoc .doc\')">' + ic('print') + 'Print / PDF</button>' }); },
+    viewres: a => { const v = DB.visits.find(x => x.id === a.dataset.v), it = v.items.find(x => x.id === a.dataset.i); modal(svc(it.svc).name, '<div id="rdoc" class="paper-wrap">' + resultDoc(v, it) + '</div>', { size: 'xl', foot: '<button class="btn" data-close>Close</button><button class="btn pri" onclick="printEl(\'#rdoc .doc\')">' + ic('print') + 'Print / PDF</button>' }); },
     rcpt: a => receiptModal(DB.bills.find(b => b.id === a.dataset.id))
 });
 function aogFrom(lmp) { const d = Math.floor((new Date(T0()) - new Date(lmp)) / 864e5); return Math.floor(d / 7) + 'w ' + (d % 7) + 'd'; }
@@ -2034,7 +2085,7 @@ function docPatientRow(p, v) { return '<table style="margin-bottom:12px"><tr><td
 function docHtml(k, v, o) {
     const p = pat(v.patient), d = doc(v.doc || 'D7'), n = v.note || {}, dx = (v.dx && v.dx.length ? v.dx.join('; ') : n.a) || '________________________';
     if (k === 'rx')
-        return '<div class="doc-paper half">' + clinicHead(d.spec) + docPatientRow(p, v) + '<div style="font-size:40px;font-weight:800;color:#0B3D2E;line-height:1;margin:6px 0 10px">&#8478;</div>' + (v.rx.length ? v.rx.map((r, i) => '<div style="margin-bottom:12px"><b>' + (i + 1) + '. ' + esc(r.name) + '</b> <span style="float:right">#' + r.qty + '</span><div style="padding-left:18px;color:#333">Sig: ' + esc(r.dose + ', ' + r.freq + ' for ' + r.dur) + '</div></div>').join('') : '<div style="color:#999;min-height:120px">No medicines prescribed.</div>') + (v.followup ? '<div style="margin-top:10px">Follow-up: <b>' + fdate(v.followup) + '</b></div>' : '') + docSign(d) + '</div>';
+        return '<div class="doc-paper' + (o.half ? ' half' : '') + '">' + clinicHead(d.spec) + docPatientRow(p, v) + '<div style="font-size:40px;font-weight:800;color:#0B3D2E;line-height:1;margin:6px 0 10px">&#8478;</div>' + (v.rx.length ? v.rx.map((r, i) => '<div style="margin-bottom:12px"><b>' + (i + 1) + '. ' + esc(r.name) + '</b> <span style="float:right">#' + r.qty + '</span><div style="padding-left:18px;color:#333">Sig: ' + esc(r.dose + ', ' + r.freq + ' for ' + r.dur) + '</div></div>').join('') : '<div style="color:#999;min-height:120px">No medicines prescribed.</div>') + (v.followup ? '<div style="margin-top:10px">Follow-up: <b>' + fdate(v.followup) + '</b></div>' : '') + docSign(d) + '</div>';
     if (k === 'labreq') {
         const reqs = v.items.filter(i => i.dept !== 'clinic');
         return '<div class="doc-paper">' + clinicHead('Laboratory and Diagnostic Request') + '<div class="ttl">LABORATORY / DIAGNOSTIC REQUEST</div>' + docPatientRow(p, v) + '<p>Clinical impression: <b>' + esc(dx) + '</b></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:10px 0">' + DB.services.filter(s => s.dept !== 'clinic').map(s => '<div><span class="ck">' + (reqs.some(r => r.svc === s.id) ? '&#10003;' : '') + '</span>' + s.name + '</div>').join('') + '</div><p>Remarks: ' + esc(o.remarks || 'Fasting 8 to 10 hours for blood chemistry.') + '</p>' + docSign(d) + '</div>';
@@ -2060,9 +2111,13 @@ function openDoc(k, v) {
     const flds = DOC_FIELDS[k] || [];
     flds.forEach(f => o[f[0]] = f[2] === 'date' ? T0() : f[2]);
     const title = (DOC_TYPES.find(t => t[0] === k) || [0, 'Document'])[1];
-    const m = modal(title + ' preview', (flds.length ? '<div class="grid' + Math.min(3, flds.length) + ' mb12" id="dfl">' + flds.map(f => '<div class="fld"><label>' + f[1] + '</label><input class="inp" name="' + f[0] + '" ' + (f[2] === 'date' ? 'type="date"' : '') + ' value="' + esc(o[f[0]]) + '"></div>').join('') + '</div>' : '') + '<div id="dprev" style="background:var(--soft);border-radius:14px;padding:18px">' + docHtml(k, v, o) + '</div>', { size: 'lg', foot: '<span class="small muted grow">Sample template with clinic letterhead</span><button class="btn" data-close>Close</button>' + (v.tele ? '<button class="btn" onclick="toast(\'Sent to patient by text and email\')">' + ic('send') + 'Send to patient</button>' : '') + '<button class="btn pri" onclick="printEl(\'#dprev .doc-paper\')">' + ic('print') + 'Print / Save as PDF</button>' });
+    const m = modal(title + ' preview', (k === 'rx' ? '<div class="flex wrap mb12" style="gap:16px"><span class="small b">Paper</span><label class="chk"><input type="radio" name="psz" value="0" checked> US Letter (8.5 x 11 in)</label><label class="chk"><input type="radio" name="psz" value="1"> Half letter (5.5 x 8.5 in)</label></div>' : '<div class="small muted mb12">Paper: US Letter (8.5 x 11 in)</div>') + (flds.length ? '<div class="grid' + Math.min(3, flds.length) + ' mb12" id="dfl">' + flds.map(f => '<div class="fld"><label>' + f[1] + '</label><input class="inp" name="' + f[0] + '" ' + (f[2] === 'date' ? 'type="date"' : '') + ' value="' + esc(o[f[0]]) + '"></div>').join('') + '</div>' : '') + '<div id="dprev" class="paper-wrap">' + docHtml(k, v, o) + '</div>', { size: 'xl', foot: '<span class="small muted grow">Sample template with clinic letterhead</span><button class="btn" data-close>Close</button>' + (v.tele ? '<button class="btn" onclick="toast(\'Sent to patient by text and email\')">' + ic('send') + 'Send to patient</button>' : '') + '<button class="btn pri" onclick="printEl(\'#dprev .doc-paper\')">' + ic('print') + 'Print / Save as PDF</button>' });
     m.addEventListener('input', e => { if (e.target.closest('#dfl')) {
         o[e.target.name] = e.target.value;
+        $('#dprev', m).innerHTML = docHtml(k, v, o);
+    } });
+    m.addEventListener('change', e => { if (e.target.name === 'psz') {
+        o.half = e.target.value === '1';
         $('#dprev', m).innerHTML = docHtml(k, v, o);
     } });
     audit('Previewed ' + title.toLowerCase() + ' for ' + v.vno);
@@ -2071,7 +2126,7 @@ VIEWS.templates = (el) => {
     const d = doc(ME.doc || 'D7');
     const sample = DB.visits.find(v => v.doc === d.id && v.rx.length) || DB.visits.find(v => v.doc && v.rx.length) || DB.visits[0];
     el.innerHTML = pgHead('Forms & Templates', 'Sample templates with the clinic letterhead. In a consultation, every form fills in automatically from your notes.', '') +
-        '<div class="grid3">' + DOC_TYPES.map(t => '<div class="mini-doc" data-act="tplprev" data-k="' + t[0] + '"><div class="ico">' + ic(t[2]) + '</div><div><div class="b">' + t[1] + '</div><div class="xs muted">' + t[3] + '</div></div></div>').join('') + '</div><div class="card mt12"><div class="card-h"><h3>Live preview: Prescription</h3><span class="sub">Sample patient</span></div><div style="background:var(--soft);border-radius:14px;padding:18px">' + docHtml('rx', sample, {}) + '</div></div>';
+        '<div class="grid3">' + DOC_TYPES.map(t => '<div class="mini-doc" data-act="tplprev" data-k="' + t[0] + '"><div class="ico">' + ic(t[2]) + '</div><div><div class="b">' + t[1] + '</div><div class="xs muted">' + t[3] + '</div></div></div>').join('') + '</div><div class="card mt12"><div class="card-h"><h3>Live preview: Prescription</h3><span class="sub">Sample patient</span></div><div class="paper-wrap" style="max-height:540px">' + docHtml('rx', sample, {}) + '</div></div>';
     ACT._tplv = sample;
 };
 ACT.tplprev = a => openDoc(a.dataset.k, ACT._tplv);
@@ -2322,7 +2377,7 @@ Object.assign(ACT, {
     sign: a => {
         const v = DB.visits.find(x => x.id === a.dataset.v), it = v.items.find(x => x.id === a.dataset.i), s = svc(it.svc);
         const signer = s.dept === 'lab' ? doc('D6').name : doc('D5').name;
-        modal('Review and sign', '<div id="sdoc">' + resultDoc(v, it) + '</div><div class="fld mt12"><label>Remarks (optional)</label><input class="inp" id="srem"></div>', { size: 'lg', foot: '<button class="btn" data-close>Cancel</button><button class="btn danger" id="sret">Return for correction</button><button class="btn pri" id="sok">' + ic('check') + 'Sign and release as ' + signer + '</button>', onOpen: m => {
+        modal('Review and sign', '<div id="sdoc" class="paper-wrap">' + resultDoc(v, it) + '</div><div class="fld mt12"><label>Remarks (optional)</label><input class="inp" id="srem"></div>', { size: 'xl', foot: '<button class="btn" data-close>Cancel</button><button class="btn danger" id="sret">Return for correction</button><button class="btn pri" id="sok">' + ic('check') + 'Sign and release as ' + signer + '</button>', onOpen: m => {
                 $('#sret', m).onclick = () => { it.status = 'In progress'; audit('Returned ' + s.code + ' for correction'); saveDB(); closeModal(); toast('Returned to ' + (s.dept === 'lab' ? 'laboratory' : 'diagnostics')); renderApp(CUR.mod, CUR.args); };
                 $('#sok', m).onclick = () => {
                     it.status = 'Released';
@@ -2979,7 +3034,7 @@ Object.assign(ACT, {
     slip: a => {
         const r = ACT._payrows[+a.dataset.i], c = ACT._payc, e = r.e;
         const line = (l, v, neg) => '<tr><td>' + l + '</td><td style="text-align:right">' + (neg ? '- ' : '') + peso(v) + '</td></tr>';
-        modal('Payslip', '<div id="psl"><div class="doc-paper">' + clinicHead('Payslip &middot; ' + c.label) + '<table style="margin-bottom:10px"><tr><td>Employee: <b>' + e.name + '</b></td><td>No.: <b>' + e.no + '</b></td></tr><tr><td>Position: ' + e.position + '</td><td>Days worked: ' + r.days + '</td></tr></table><div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><b>Earnings</b><table>' + line('Basic pay (semi-monthly)', r.basic) + (r.ot ? line('Overtime (' + r.otH + ' hrs)', r.ot) : '') + (r.hol ? line('Holiday pay', r.hol) : '') + (r.abs ? line('Absences', r.abs, 1) : '') + (r.late ? line('Late / undertime', r.late, 1) : '') + '<tr><td><b>Gross pay</b></td><td style="text-align:right"><b>' + peso(r.gross) + '</b></td></tr></table></div><div><b>Deductions</b><table>' + line('SSS', r.sss) + line('PhilHealth', r.phic) + line('Pag-IBIG', r.hdmf) + line('Withholding tax', r.tax) + (r.loans ? line('Loans / cash advance', r.loans) : '') + '<tr><td><b>Total deductions</b></td><td style="text-align:right"><b>' + peso(r.ded) + '</b></td></tr></table></div></div><div style="margin-top:14px;background:#f0fdf4;border-radius:8px;padding:12px;display:flex;justify-content:space-between;font-size:16px"><b>Net pay</b><b>' + peso(r.net) + '</b></div><div class="ft"><div class="sigl">Prepared by</div><div class="sigl">Received by</div></div></div></div>', { size: 'lg', foot: '<button class="btn" data-close>Close</button><button class="btn" onclick="toast(\'Payslip emailed to employee\')">' + ic('send') + 'Email</button><button class="btn pri" onclick="printEl(\'#psl .doc-paper\')">' + ic('print') + 'Print / PDF</button>' });
+        modal('Payslip', '<div id="psl" class="paper-wrap"><div class="doc-paper">' + clinicHead('Payslip &middot; ' + c.label) + '<table style="margin-bottom:10px"><tr><td>Employee: <b>' + e.name + '</b></td><td>No.: <b>' + e.no + '</b></td></tr><tr><td>Position: ' + e.position + '</td><td>Days worked: ' + r.days + '</td></tr></table><div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><b>Earnings</b><table>' + line('Basic pay (semi-monthly)', r.basic) + (r.ot ? line('Overtime (' + r.otH + ' hrs)', r.ot) : '') + (r.hol ? line('Holiday pay', r.hol) : '') + (r.abs ? line('Absences', r.abs, 1) : '') + (r.late ? line('Late / undertime', r.late, 1) : '') + '<tr><td><b>Gross pay</b></td><td style="text-align:right"><b>' + peso(r.gross) + '</b></td></tr></table></div><div><b>Deductions</b><table>' + line('SSS', r.sss) + line('PhilHealth', r.phic) + line('Pag-IBIG', r.hdmf) + line('Withholding tax', r.tax) + (r.loans ? line('Loans / cash advance', r.loans) : '') + '<tr><td><b>Total deductions</b></td><td style="text-align:right"><b>' + peso(r.ded) + '</b></td></tr></table></div></div><div style="margin-top:14px;background:#f0fdf4;border-radius:8px;padding:12px;display:flex;justify-content:space-between;font-size:16px"><b>Net pay</b><b>' + peso(r.net) + '</b></div><div class="ft"><div class="sigl">Prepared by</div><div class="sigl">Received by</div></div></div></div>', { size: 'xl', foot: '<button class="btn" data-close>Close</button><button class="btn" onclick="toast(\'Payslip emailed to employee\')">' + ic('send') + 'Email</button><button class="btn pri" onclick="printEl(\'#psl .doc-paper\')">' + ic('print') + 'Print / PDF</button>' });
     }
 });
 /* ===== HR: government reports ===== */
@@ -3029,15 +3084,17 @@ VIEWS.settings = (el) => {
     const perm = Object.keys(ROLE_MODS).map(r => '<tr><td class="b">' + ({ owner: 'Owner', frontdesk: 'Front desk / cashier', doctor: 'Doctor', medtech: 'Medical technologist', radtech: 'Radiologic technologist', pharmacist: 'Pharmacist', hr: 'HR and payroll' }[r]) + '</td><td class="small">' + ROLE_MODS[r].filter(m => m !== 'settings').map(m => modMeta(m)[1]).join(', ') + '</td></tr>').join('');
     el.innerHTML = pgHead('Settings', '', '') + '<div class="grid2">' +
         '<div class="card"><div class="card-h"><h3>Appearance</h3></div><div class="flex between"><span>Dark mode</span><button class="btn" data-act="dark">' + ic(DB.dark ? 'sun' : 'moon') + (DB.dark ? 'Switch to light' : 'Switch to dark') + '</button></div><div class="flex between mt12"><span>Sidebar</span><span class="small muted">Drag the sidebar edge to resize. Narrow it for icons only.</span></div></div>' +
+        '<div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Charts</h3><span class="sub">Applies to every chart in the system</span></div><div class="grid3"><div class="fld"><label>Chart style (trends)</label><select class="inp" data-chg="chartset" data-k="style">' + CHART_STYLES.map(x => '<option value="' + x[0] + '"' + (chartPrefs().style === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div><div class="fld"><label>Mix charts (shares)</label><select class="inp" data-chg="chartset" data-k="mix">' + MIX_STYLES.map(x => '<option value="' + x[0] + '"' + (chartPrefs().mix === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div><div class="fld"><label>Color palette</label><select class="inp" data-chg="chartset" data-k="pal">' + Object.entries(PALETTES).map(([k, p]) => '<option value="' + k + '"' + (chartPrefs().pal === k ? ' selected' : '') + '>' + p.name + '</option>').join('') + '</select></div></div><div class="flex wrap mt12" style="gap:14px">' + [['clinic', 'Clinic'], ['lab', 'Laboratory'], ['imaging', 'Diagnostics'], ['pharmacy', 'Pharmacy']].map(([k, n]) => '<span class="flex small"><i class="dot" style="width:12px;height:12px;background:' + PAL[k][0] + '"></i>' + n + '</span>').join('') + '</div><div class="grid2 mt12"><div class="card" style="box-shadow:none"><div class="card-h"><h3>Preview: trend</h3></div>' + ecStackBar(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], [['clinic', 'Clinic'], ['lab', 'Laboratory'], ['imaging', 'Diagnostics'], ['pharmacy', 'Pharmacy']].map(([k, n], i) => ({ name: n, c: PAL[k], data: [18, 21, 17, 24, 22, 28].map(v => v * 1000 - i * 3500 + (i * 977) % 2500) })), { money: 1, h: 200 }) + '</div><div class="card" style="box-shadow:none"><div class="card-h"><h3>Preview: mix</h3></div>' + ecDonut([['clinic', 'Clinic', 28], ['lab', 'Laboratory', 23], ['imaging', 'Diagnostics', 32], ['pharmacy', 'Pharmacy', 17]].map(x => ({ label: x[1], value: x[2] * 1000, c: PAL[x[0]] })), ['Total', '₱100k'], { money: 1, legend: 1, h: 200 }) + '</div></div></div>' +
         '<div class="card"><div class="card-h"><h3>Install on your phone</h3></div><div class="small"><b>iPhone (Safari):</b> tap Share, then Add to Home Screen.<br><b>Android (Chrome):</b> tap the menu, then Install app.<br><span class="muted">Vitalis then opens like an app, full screen. Doctors and staff using their own phone time in with GPS.</span></div></div>' +
         (owner ? '<div class="card"><div class="card-h"><h3>Clinic profile</h3></div><dl class="kv">' + [['Name', CLINIC.name], ['Address', CLINIC.address], ['GPS location', CLINIC.lat + ', ' + CLINIC.lng + ' (time-in radius ' + CLINIC.fence + ' m)'], ['Phone', CLINIC.phone], ['Email', CLINIC.email], ['Hours', CLINIC.hours], ['Branches', 'Main Branch']].map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl></div>' +
             '<div class="card"><div class="card-h"><h3>Queue TV video</h3></div><div class="fld"><label>YouTube link</label><div class="flex"><input class="inp" id="ytl" value="https://www.youtube.com/watch?v=' + CLINIC.youtube + '"><button class="btn" data-act="ytsave">Save</button></div></div><p class="xs muted mt8">Plays on the left 70% of the TV. Paste any YouTube video link.</p></div>' +
             '<div class="card"><div class="card-h"><h3>Roles and access</h3></div>' + table([['Role'], ['Can open']], [perm]) + '</div>' +
             '<div class="card"><div class="card-h"><h3>Services and prices</h3><span class="sub">Applies to new bills and the website</span></div>' + table([['Code'], ['Service'], ['Price', 'num']], DB.services.map(s => '<tr><td class="b">' + s.code + '</td><td class="small">' + s.name + '</td><td class="num"><input class="inp" type="number" value="' + s.price + '" style="width:100px;text-align:right;padding:5px 8px" data-chg="price" data-id="' + s.id + '"></td></tr>'), { maxh: '320px' }) + '</div>' : '') +
         '<div class="card"><div class="card-h"><h3>Demo data</h3></div><p class="small muted">Puts all sample data back to the start of the demo.</p><button class="btn danger" data-act="reset">' + ic('refresh') + 'Reset demo data</button></div>' +
-        '<div class="card"><div class="card-h"><h3>About</h3></div><p class="small">Vitalis Health Station system, version V1.1.2 (demo).<br>Built by <a href="https://ledgerays.pages.dev/" target="_blank" rel="noopener">LedgeRays Systems</a>.</p></div></div>';
+        '<div class="card"><div class="card-h"><h3>About</h3></div><p class="small">Vitalis Health Station system, version V1.1.3 (demo).<br>Built by <a href="https://ledgerays.pages.dev/" target="_blank" rel="noopener">LedgeRays Systems</a>.</p></div></div>';
 };
 Object.assign(ACT, {
+    chartset: a => { DB.chart = Object.assign({ style: 'line', mix: 'donut', pal: 'clear' }, DB.chart || {}); DB.chart[a.dataset.k] = a.value; applyPalette(); saveDB(); toast('Chart setting saved'); renderApp(CUR.mod, CUR.args); },
     price: a => { const s = svc(a.dataset.id); s.price = +a.value; audit('Changed price of ' + s.name + ' to ' + peso(s.price)); saveDB(); toast('Price updated'); },
     ytsave: () => { const v = $('#ytl').value, m = v.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/); if (!m)
         return toast('Paste a valid YouTube link'); CLINIC.youtube = m[1]; DB.youtube = m[1]; saveDB(); toast('TV video updated'); },
@@ -3045,9 +3102,71 @@ Object.assign(ACT, {
 });
 
 "use strict";
+/* ===== Role dashboards (front desk, lab, diagnostics, pharmacy) ===== */
+function kpiS(lbl, val, sub, icn, col, link, fmt) { return '<a class="card kpi" href="#/app/' + link + '" style="color:inherit"><div class="ic" style="background:' + col + '1f;color:' + col + '">' + ic(icn) + '</div><div class="lbl">' + lbl + '</div><div class="val" data-count="' + val + '"' + (fmt ? ' data-fmt="peso"' : '') + '>0</div><div class="sub">' + sub + '</div></a>'; }
+function greet() { const h = new Date().getHours(); return 'Good ' + (h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening') + ', ' + ME.name.split(' ')[0]; }
+function last7() { const o = []; for (let i = -6; i <= 0; i++) {
+    const d = addDays(T0(), i);
+    if (dowOf(d) !== 0)
+        o.push(d);
+} return o; }
+VIEWS.home = (el) => {
+    const T = T0(), tv = todayVisits(), R = rngFactory(T.length + ME.u.length);
+    if (ME.role === 'frontdesk') {
+        const st = s => tv.filter(v => v.status === s).length;
+        const paid = DB.bills.filter(b => b.date === T), coll = sum(paid, b => sum(b.payers, p => p.amount));
+        const hrs = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+        const byHr = hrs.map(h => tv.filter(v => { const r = parseRange(v.time + ' - ' + v.time); return r && Math.floor(r[0] / 60) === h; }).length + DB.appts.filter(a => a.date === T && a.status === 'Booked' && (parseRange(a.time + ' - ' + a.time) || [0])[0] / 60 >= h && (parseRange(a.time + ' - ' + a.time) || [0])[0] / 60 < h + 1).length);
+        const payer = {};
+        tv.forEach(v => payer[v.payer] = (payer[v.payer] || 0) + 1);
+        const ap = DB.appts.filter(a => a.date === T && a.status === 'Booked');
+        const docs = DB.doctors.filter(d => d.dept === 'clinic' && d.sched[dowOf(T)]);
+        el.innerHTML = pgHead(greet(), 'Front desk overview for ' + DOW[new Date().getDay()] + ', ' + fdate(T) + '.', '<a class="btn" href="#/tvdisplay" target="_blank">' + ic('tv') + 'TV display</a><a class="btn pri" href="#/app/frontdesk">' + ic('plus') + 'Open queue</a>') +
+            '<div class="grid4 mb12 kgrid">' + kpiS('Waiting', st('Waiting'), 'In the clinic queue', 'users', '#d97706', 'frontdesk') + kpiS('Booked, not arrived', ap.length, 'Check in when they arrive', 'cal', PAL.lab[0], 'appointments') + kpiS('Waiting for payment', st('For billing'), 'Open Billing', 'receipt', PAL.pharmacy[0], 'billing') + kpiS('Collected today', coll, paid.length + ' bills paid', 'cash', PAL.clinic[0], 'billing', 1) + '</div>' +
+            '<div class="grid3 mb12"><div class="card" style="grid-column:span 2"><div class="card-h"><h3>Patients by hour</h3><span class="sub">Arrived and booked today</span></div>' + ecStackBar(hrs.map(h => ftime(h * 60).replace(':00', '')), [{ name: 'Patients', c: PAL.lab, data: byHr }], { h: 220, style: 'grouped' }) + '</div><div class="card"><div class="card-h"><h3>How patients pay</h3></div>' + ecDonut(Object.entries(payer).map(([k, v], i) => ({ label: k, value: v, c: [SERIES_COLORS[i], SERIES_COLORS[i]] })), ['Today', tv.length + ' pts'], { legend: 1, h: 220 }) + '</div></div>' +
+            '<div class="grid2"><div class="card"><div class="card-h"><h3>Next appointments</h3><a class="small" href="#/app/appointments">All</a></div><div class="agenda">' + (ap.length ? ap.map(a => '<div class="slot-row"><span class="tm">' + a.time + '</span><div><div class="b small">' + esc(a.name) + '</div><div class="xs muted">' + (a.doc ? doc(a.doc).name : 'Lab / diagnostics') + '</div></div><button class="btn sm pri" data-act="checkin" data-id="' + a.id + '">Check in</button></div>').join('') : '<div class="muted small">No more bookings today.</div>') + '</div></div>' +
+            '<div class="card"><div class="card-h"><h3>Doctors today</h3><a class="small" href="#/app/schedule">Schedule</a></div><div class="list">' + docs.map(d => { const q = tv.filter(v => v.doc === d.id && v.status === 'Waiting').length; return '<div class="li"><div class="av" style="width:30px;height:30px;font-size:11px;background:' + d.color + '">' + initials(d.name) + '</div><div class="grow"><div class="b small">' + d.name + '</div><div class="xs muted">' + d.short + ' &middot; ' + d.sched[dowOf(T)] + '</div></div>' + (d.blocked.includes(T) ? '<span class="bd r">Out</span>' : '<span class="bd ' + (q ? 'a' : 'g') + '">' + q + ' waiting</span>') + '</div>'; }).join('') + '</div></div></div>';
+        return;
+    }
+    if (ME.role === 'medtech' || ME.role === 'radtech') {
+        const dept = ME.role === 'medtech' ? 'lab' : 'imaging', items = dept === 'lab' ? labItems() : imgItems();
+        const work = items.filter(x => ['Ordered', 'In progress'].includes(x.it.status)), sign = items.filter(x => x.it.status === 'For sign-off'), rel = items.filter(x => x.it.status === 'Released' && x.v.date === T);
+        const days = last7(), vol = days.map(d => items.filter(x => x.v.date === d).length + (d === T ? 0 : Math.round(14 + R() * 12)));
+        const tat = days.map(() => Math.round(dept === 'lab' ? 55 + R() * 40 : 35 + R() * 30));
+        const byTest = {};
+        items.forEach(x => byTest[x.it.svc] = (byTest[x.it.svc] || 0) + 1);
+        const tests = Object.entries(byTest).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const cons = DB.items.filter(i => i.kind === 'cons' && i.dept === (dept === 'lab' ? 'Laboratory' : 'Diagnostics'));
+        const eq = DB.equipment.filter(e => e.dept === (dept === 'lab' ? 'Laboratory' : 'Diagnostics'));
+        el.innerHTML = pgHead(greet(), (dept === 'lab' ? 'Laboratory' : 'Diagnostics') + ' overview for today.', '<a class="btn pri" href="#/app/' + dept + '">' + ic(dept === 'lab' ? 'flask' : 'scan') + 'Open worklist</a>') +
+            '<div class="grid4 mb12 kgrid">' + kpiS('Worklist', work.length, 'Ordered and in progress', 'list', '#d97706', dept) + kpiS('For sign-off', sign.length, dept === 'lab' ? 'Waiting for pathologist' : 'Waiting for radiologist', 'checkc', PAL.lab[0], 'results') + kpiS('Released today', rel.length, 'Visible to patients online', 'doc', PAL.clinic[0], 'results') + kpiS('Avg turnaround', tat[tat.length - 1], 'minutes, request to result', 'clock', PAL.pharmacy[0], dept) + '</div>' +
+            '<div class="grid2 mb12"><div class="card"><div class="card-h"><h3>Tests per day</h3><span class="sub">Last 7 days</span></div>' + ecArea(days.map(fdateS), vol, { color: PAL.lab[0], name: 'Tests', h: 210, avg: 1 }) + '</div><div class="card"><div class="card-h"><h3>Turnaround time (minutes)</h3><span class="sub">Target ' + (dept === 'lab' ? 120 : 60) + ' min</span></div>' + ecArea(days.map(fdateS), tat, { color: PAL.clinic[0], name: 'Minutes', h: 210 }) + '</div></div>' +
+            '<div class="grid3"><div class="card"><div class="card-h"><h3>Most requested</h3></div>' + ecHBar(tests.map(t => svc(t[0]).name), tests.map(t => t[1]), { c: PAL.lab, lw: 140, h: 220 }) + '</div><div class="card"><div class="card-h"><h3>Consumables</h3><a class="small" href="#/app/inventory">Inventory</a></div><div class="list">' + cons.map(c => { const s = stockOf(c); return '<div class="li"><div class="grow small b">' + c.name + '<div class="pbar mt8"><i style="width:' + Math.min(100, s / (c.reorder * 3) * 100) + '%;background:' + (s <= c.reorder ? 'var(--red)' : 'var(--em)') + '"></i></div></div><span class="' + (s <= c.reorder ? 'bd r' : 'small muted') + '">' + s + ' ' + c.unit + '</span></div>'; }).join('') + '</div></div><div class="card"><div class="card-h"><h3>Equipment</h3><a class="small" href="#/app/equipment">All</a></div><div class="list">' + eq.map(e => { const st = e.next < T ? 'Overdue' : e.next <= addDays(T, 14) ? 'Calibration due' : 'Operational'; return '<div class="li"><div class="grow small"><b>' + e.name + '</b><div class="xs muted">Next calibration ' + fdate(e.next) + '</div></div>' + statusBadge(st) + '</div>'; }).join('') + '</div></div></div>';
+        return;
+    }
+    if (ME.role === 'pharmacist') {
+        const days = last7(), sales = days.map(d => d === T ? sum(DB.sales.filter(s => s.date === d), s => s.total) : Math.round(6500 + R() * 5500));
+        const rxq = DB.visits.filter(v => v.rx.length && v.rx.some(r => !r.disp) && v.date >= addDays(T, -1));
+        const sold = {};
+        DB.moves.length || seedMoves();
+        DB.moves.filter(m => m.qty < 0 && item(m.item).kind === 'med').forEach(m => sold[m.item] = (sold[m.item] || 0) - m.qty);
+        const top = Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const exp = nearExpiry(90).filter(x => x.i.kind === 'med');
+        const low = lowStock().filter(i => i.kind === 'med');
+        el.innerHTML = pgHead(greet(), 'Pharmacy overview for today.', '<a class="btn" href="#/app/inventory">' + ic('box') + 'Inventory</a><a class="btn pri" href="#/app/pharmacy">' + ic('pill') + 'Open pharmacy</a>') +
+            '<div class="grid4 mb12 kgrid">' + kpiS('Sales today', sales[sales.length - 1], DB.sales.filter(s => s.date === T).length + ' transactions', 'cash', PAL.clinic[0], 'pharmacy', 1) + kpiS('Prescriptions to fill', rxq.length, 'From the clinic', 'pill', '#d97706', 'pharmacy') + kpiS('Low stock', low.length, 'At or below reorder level', 'box', '#dc2626', 'inventory') + kpiS('Expiring in 90 days', exp.length, 'Batches to sell first', 'alert', PAL.pharmacy[0], 'inventory') + '</div>' +
+            '<div class="grid3 mb12"><div class="card" style="grid-column:span 2"><div class="card-h"><h3>Sales per day</h3><span class="sub">Last 7 days</span></div>' + ecArea(days.map(fdateS), sales, { color: PAL.clinic[0], name: 'Sales', money: 1, h: 220, avg: 1 }) + '</div><div class="card"><div class="card-h"><h3>Top medicines (30 days)</h3></div>' + ecHBar(top.map(t => item(t[0]).name), top.map(t => t[1]), { c: PAL.pharmacy, lw: 140, h: 220 }) + '</div></div>' +
+            '<div class="grid2"><div class="card"><div class="card-h"><h3>Low stock</h3><a class="small" href="#/app/purchasing">Order</a></div>' + table([['Medicine'], ['Stock', 'num'], ['Reorder at', 'num']], low.map(i => '<tr><td class="b">' + i.name + '</td><td class="num"><span class="bd r">' + stockOf(i) + '</span></td><td class="num">' + i.reorder + '</td></tr>'), { empty: 'All stocked.' }) + '</div><div class="card"><div class="card-h"><h3>Expiring soon</h3></div>' + table([['Medicine'], ['Lot'], ['Expiry'], ['Qty', 'num']], exp.map(x => '<tr><td class="b">' + x.i.name + '</td><td>' + x.b.lot + '</td><td>' + fdate(x.b.exp) + '</td><td class="num">' + x.b.qty + '</td></tr>'), { empty: 'Nothing expiring soon.' }) + '</div></div>';
+        return;
+    }
+    go('#/app/' + ROLE_MODS[ME.role][1]);
+};
+
+"use strict";
 /* ===== Boot ===== */
 document.addEventListener('submit', e => e.preventDefault(), true);
 loadDB();
+applyPalette();
 window.addEventListener('hashchange', route);
 let _rzT, _wasMob = isMobile();
 window.addEventListener('resize', () => { clearTimeout(_rzT); _rzT = setTimeout(() => { if (isMobile() !== _wasMob) {
