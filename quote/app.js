@@ -1,8 +1,8 @@
-/* LedgeRays Systems - Private Quote Builder V1.1.3
+/* LedgeRays Systems - Private Quote Builder V1.1.4
    One-page builder with live preview. Data stays on this device (localStorage).
    The folder is protected with Cloudflare Access. */
 'use strict';
-const VER = 'V1.1.3';
+const VER = 'V1.1.4';
 const K_SET = 'lrq_settings_v2', K_QUOTES = 'lrq_quotes_v2', K_DRAFT = 'lrq_draft_v2', K_UI = 'lrq_ui_v3';
 
 /* ================= defaults (suggested values, editable in Settings) ================= */
@@ -100,6 +100,7 @@ const todayISO = () => iso(new Date());
 const parseD = s => { const [y, m, d] = String(s || todayISO()).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
 const fmtD = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const fmtK = n => UI.cur === 'USD' ? fmt(n) : '\u20B1' + (n >= 1000 ? (Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : Math.round(n));
+const shortM = m => m % 12 === 0 ? (m / 12) + (m === 12 ? ' yr' : ' yrs') : m + ' mo';
 const fmtM = d => d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const addMonths = (d, n) => { const x = new Date(d), day = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(day, last)); return x; };
@@ -419,10 +420,10 @@ function col4() {
     '<label class="lr-pill" for="fr-' + f.id + '">' + esc(f.short) + '</label>').join('');
   const web = Q.free.website || Q.add.website;
   const hosts = web ? '<div class="lr-f"><label>Website</label><select class="form-select form-select-sm" data-k="host" data-c="re">' +
-    Object.entries(HOSTS).map(([k, v]) => '<option value="' + k + '"' + (Q.host === k ? ' selected' : '') + '>' + (k === 'pages' ? 'Free .pages.dev' : k === 'domcf' ? 'Own domain, Cloudflare' : 'Own domain, own hosting') + '</option>').join('') + '</select></div>' : '';
+    Object.entries(HOSTS).map(([k, v]) => '<option value="' + k + '"' + (Q.host === k ? ' selected' : '') + ' title="' + esc(v) + '">' + (k === 'pages' ? 'Free address' : k === 'domcf' ? 'Own domain' : 'Own hosting') + '</option>').join('') + '</select></div><div class="mu sm lr-hint" style="padding-left:calc(var(--lr-lab) + 8px)">' + esc(HOSTS[Q.host]) + (Q.host !== 'pages' ? ', client pays the domain' : '') + '</div>' : '';
   const pk = pkgOf(Q), supFree = num(pk.support) || 3;
   const opts = [supFree].concat(SUPPORT_OPTS.filter(m => m > supFree)).map(m => '<option value="' + m + '"' + (Math.max(supFree, num(Q.support) || supFree) === m ? ' selected' : '') + '>' +
-    monthsText(m) + (m === supFree ? ' (free)' : ' +' + fmtK(supportPrice(m - supFree))) + '</option>').join('');
+    shortM(m) + (m === supFree ? ' free' : ' +' + fmtK(supportPrice(m - supFree))) + '</option>').join('');
   return '<section class="lr-col">' +
     '<div class="lr-g">' + gh('Promos', '<span class="mu">' + (curPromos(Q).length ? curPromos(Q).length + ' on' : 'Optional') + '</span>') + '<div class="lr-pills">' + (promos || '<span class="mu sm">No promos today</span>') + '</div></div>' +
     '<div class="lr-g">' + gh('Freebies') + '<div class="lr-pills">' + free + '</div>' + hosts + '</div>' +
@@ -790,5 +791,13 @@ document.addEventListener('change', e => {
     toast('Saved');
   }
 });
-window.addEventListener('resize', () => { if (UI.page === 'quote') renderPreview(); });
+/* size the page from the real screen height (Chrome on iPad can report CSS viewport units too small) */
+function fitHeight() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); }
+let fitT;
+function onResize() { fitHeight(); clearTimeout(fitT); fitT = setTimeout(() => { fitHeight(); if (UI.page === 'quote') renderPreview(); }, 120); }
+fitHeight();
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => setTimeout(onResize, 250));
+window.addEventListener('pageshow', onResize);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
 render();
